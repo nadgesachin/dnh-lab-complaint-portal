@@ -3,6 +3,8 @@ process.env.NODE_ENV = 'test';
 process.env.LOGIN_RATE_LIMIT = '5';
 require('dotenv').config();
 process.env.MONGO_URI = (process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/dnh_lab_complaints').replace(/\/(\w+)(\?|$)/, '/$1_test$2');
+// Keep tests offline: never upload to Cloudinary from the test suite (GridFS is used instead)
+for (const k of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET']) process.env[k] = '';
 process.env.UPLOAD_DIR = require('path').join(require('os').tmpdir(), 'dnh-lab-test-uploads');
 
 const { test } = require('node:test');

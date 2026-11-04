@@ -1,5 +1,7 @@
 # DNH School Computer Lab Complaint Portal
 
+**Live:** https://dnh-lab-complaints.netlify.app (UI, Netlify) · API: https://dnh-lab-complaints-api.onrender.com (Render, free tier) · DB: MongoDB Atlas
+
 Complaint management for computer labs across Dadra & Nagar Haveli schools.
 React (Vite) · Node/Express · MongoDB · JWT auth with role-based access (Admin / Teacher).
 
@@ -18,6 +20,24 @@ npm test                # API test suite (uses a separate *_test database)
 Dev logins: `admin / admin123`, `teacher1 / teacher123`.
 
 ## Production deployment
+
+### Current setup — Netlify (UI) + Render (API) + MongoDB Atlas
+- **API (Render):** service `dnh-lab-complaints-api`, root `server/`, auto-deploys on every push to `main` (see `render.yaml`).
+  Env vars live in the Render dashboard: `MONGODB_URI`, `DB_NAME=dnh_lab_complaints`, `JWT_SECRET`, `CLIENT_ORIGIN`,
+  `VAPID_*`, `CLOUDINARY_*`, `TRUST_PROXY=1`, `NODE_ENV=production`.
+- **UI (Netlify):** site `dnh-lab-complaints`. Build: `cd client && VITE_API_URL=https://dnh-lab-complaints-api.onrender.com npm run build:netlify`,
+  then deploy `client/dist` (or link the repo in Netlify — `netlify.toml` is ready; set `VITE_API_URL` there).
+- **Free-tier note:** Render sleeps after 15 min idle; the first request then takes ~30–60 s (the UI shows a
+  “Connecting to server…” banner). Upgrade the Render plan or add an uptime pinger on `/api/health` to avoid this.
+- **Atlas:** allow Render's outbound IPs (or 0.0.0.0/0) in Network Access. Seed once:
+  `MONGO_URI=<atlas uri> DB_NAME=dnh_lab_complaints NODE_ENV=production JWT_SECRET=<…> node server/src/seed.js --schools`
+  (note: `MONGO_URI` takes precedence over `MONGODB_URI`, and `server/.env` is loaded for unset vars).
+
+### Complaint photos
+Stored on **Cloudinary as private (authenticated) assets** when `CLOUDINARY_*` is set; the API checks permissions and
+proxies the image, so photo URLs are never exposed. If Cloudinary fails (outage, quota, key without *create* permission)
+the photo is saved to **MongoDB GridFS** instead and an error is logged — complaint submission never breaks.
+Without Cloudinary config, GridFS is used always.
 
 ### Option A — Docker (recommended)
 ```bash
@@ -54,6 +74,8 @@ complaints list with search + filters (school, teacher, component, status, date 
 complaint detail with photo, status update, mandatory remarks for Resolved/Rejected, full timeline ·
 schools CRUD + **bulk CSV import** (upsert by UDISE code, per-row error report) · teachers CRUD with generated temporary password,
 “copy login message” for WhatsApp/SMS, reset password, enable/disable, last-login · lab components CRUD.
+
+**Schools data** — the 48 DNH government schools (`server/src/data/dnh-schools.js`) are seeded with `seed.js --schools`. UDISE code is optional and can be added later from the Schools page.
 
 **Teacher** — dashboard with own status counts · register complaint (component, optional asset no., description, optional photo —
 large phone photos are compressed in the browser before upload) · complaint ID like `DNH-2026-00001` · track own complaints and admin remarks.
