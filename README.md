@@ -33,6 +33,17 @@ Dev logins: `admin / admin123`, `teacher1 / teacher123`.
   `MONGO_URI=<atlas uri> DB_NAME=dnh_lab_complaints NODE_ENV=production JWT_SECRET=<…> node server/src/seed.js --schools`
   (note: `MONGO_URI` takes precedence over `MONGODB_URI`, and `server/.env` is loaded for unset vars).
 
+### Hostinger (shared hosting) — frontend
+```bash
+cd client
+npm install
+VITE_API_URL=https://dnh-lab-complaints-api.onrender.com npm run build:hostinger
+```
+Upload the **contents** of `client/dist/` (including the hidden `.htaccess` and `.well-known/`) into `public_html/`
+(hPanel → File Manager → upload the zip → Extract). The generated `.htaccess` handles SPA routing, HTTPS redirect,
+security headers, caching and gzip. Enable SSL for the domain in hPanel, then add the domain to the API's
+`CLIENT_ORIGIN` on Render (comma-separated), otherwise the browser blocks API calls (CORS).
+
 ### Complaint photos
 Stored on **Cloudinary as private (authenticated) assets** when `CLOUDINARY_*` is set; the API checks permissions and
 proxies the image, so photo URLs are never exposed. If Cloudinary fails (outage, quota, key without *create* permission)
