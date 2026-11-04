@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Monitor, User, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, Lock, Eye, EyeOff } from 'lucide-react';
+import { Emblem, DeptLogo } from '../components/GovBrand';
 import { useAuth, homeFor } from '../context/AuthContext';
 import { errMsg } from '../api/client';
 
@@ -28,9 +29,15 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-hero">
-        <div className="brand-mark lg"><Monitor size={34} /></div>
+        <div className="gov-head">
+          <Emblem className="emblem-lg" />
+          <div>
+            <div className="gov-dept">Samagra Shiksha</div>
+            <div className="gov-sub">Education Department<br />UT Administration of Dadra &amp; Nagar Haveli and Daman &amp; Diu</div>
+          </div>
+          <DeptLogo className="login-dept" />
+        </div>
         <h1>Computer Lab<br />Complaint Portal</h1>
-        <p>Samagra Shiksha · UT Administration of Dadra &amp; Nagar Haveli</p>
         <ul>
           <li>Report faulty lab equipment in under a minute</li>
           <li>Track every complaint from Pending to Resolved</li>

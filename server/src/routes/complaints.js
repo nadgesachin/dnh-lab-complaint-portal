@@ -122,6 +122,52 @@ router.post('/', allow('teacher'), upload.single('image'), asyncH(async (req, re
   }
 }));
 
+// ---- Photo management ----
+// Teachers may change the photo of their own complaint only while it is still Pending
+// (once the admin starts working on it, the evidence is frozen). Admins may remove any photo.
+const editableBy = (req) => (req.user.role === 'admin' ? {} : { teacher: req.user._id, status: 'Pending' });
+const photoNotEditable = (req) => (req.user.role === 'admin'
+  ? 'Complaint not found'
+  : 'The photo can only be changed while the complaint is Pending');
+
+// Add or replace the photo (teacher, own complaint, Pending)
+router.put('/:id/image', allow('teacher'), upload.single('image'), asyncH(async (req, res) => {
+  if (!isId(req.params.id)) return res.status(404).json({ message: 'Complaint not found' });
+  if (!req.file) return res.status(400).json({ message: 'Please choose an image' });
+  const imageType = sniff(req.file.buffer);
+  if (!imageType) return res.status(400).json({ message: 'The uploaded file is not a valid image' });
+  if (!(await Complaint.exists({ _id: req.params.id, ...editableBy(req) })))
+    return res.status(409).json({ message: photoNotEditable(req) });
+
+  const newId = await saveImage(req.file.buffer, imageType, { teacher: String(req.user._id) });
+  // Atomic: only succeeds if the complaint is still editable at this exact moment
+  const before = await Complaint.findOneAndUpdate(
+    { _id: req.params.id, ...editableBy(req) },
+    { $set: { image: newId }, $push: { history: { status: 'Pending', remarks: 'Photo updated', by: req.user._id } } },
+    { new: false }
+  );
+  if (!before) { await deleteImage(newId); return res.status(409).json({ message: photoNotEditable(req) }); }
+  if (before.image) await deleteImage(before.image); // remove the old file only after the DB points to the new one
+  res.json(await Complaint.findById(req.params.id).populate(POP).lean());
+}));
+
+// Delete the photo (teacher: own + Pending; admin: any complaint)
+router.delete('/:id/image', asyncH(async (req, res) => {
+  if (!isId(req.params.id)) return res.status(404).json({ message: 'Complaint not found' });
+  const current = await Complaint.findOne({ _id: req.params.id, ...scope(req) }).select('status image').lean();
+  if (!current) return res.status(404).json({ message: 'Complaint not found' });
+  if (!current.image) return res.status(400).json({ message: 'This complaint has no photo' });
+
+  const before = await Complaint.findOneAndUpdate(
+    { _id: req.params.id, image: { $exists: true }, ...editableBy(req) },
+    { $unset: { image: 1 }, $push: { history: { status: current.status, remarks: `Photo removed by ${req.user.role === 'admin' ? 'admin' : 'teacher'}`, by: req.user._id } } },
+    { new: false }
+  );
+  if (!before) return res.status(409).json({ message: photoNotEditable(req) });
+  await deleteImage(before.image); // DB no longer references it, so a storage failure only leaves an orphan (logged)
+  res.json(await Complaint.findById(req.params.id).populate(POP).lean());
+}));
+
 router.patch('/:id/status', allow('admin'), asyncH(async (req, res) => {
   const status = str(req.body?.status);
   const remarks = typeof req.body?.remarks === 'string' ? req.body.remarks.trim().slice(0, 1000) : undefined;

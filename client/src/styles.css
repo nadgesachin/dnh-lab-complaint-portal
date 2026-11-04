@@ -471,3 +471,30 @@ body.no-scroll { overflow: hidden; }
 .spin { animation: spin 1s linear infinite; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 900px) { .slow-banner { top: calc(var(--topbar-h) + env(safe-area-inset-top) + 8px); } }
+
+/* Photo actions in complaint detail */
+.photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.btn-danger-light { background: var(--red-bg); color: var(--red); border-color: #f8caca; }
+.btn-danger-light:hover:not(:disabled) { background: #fbd5d5; }
+@media (max-width: 700px) { .photo-actions .btn { flex: 1; } }
+
+/* Government branding */
+.emblem { height: 44px; width: auto; flex-shrink: 0; display: block; }
+.emblem-lg { height: 84px; }
+.dept-logo { height: 40px; width: auto; background: #fff; border-radius: 8px; padding: 3px; }
+.topbar-dept { margin-left: 6px; }
+.gov-head { display: flex; align-items: center; gap: 16px; padding-bottom: 18px; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.18); }
+.gov-dept { font-size: 1.35rem; font-weight: 700; letter-spacing: .2px; }
+.gov-sub { font-size: .85rem; opacity: .85; line-height: 1.45; }
+.login-dept { height: 56px; margin-left: auto; }
+@media (max-width: 900px) {
+  .emblem { height: 38px; }
+  .topbar-dept { display: none; }
+}
+@media (max-width: 700px) {
+  .emblem-lg { height: 60px; }
+  .gov-dept { font-size: 1.1rem; }
+  .gov-sub { font-size: .76rem; }
+  .gov-head { gap: 12px; padding-bottom: 14px; }
+  .login-dept { height: 42px; }
+}

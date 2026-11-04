@@ -64,7 +64,8 @@ export default function MyComplaints() {
         </div>
         <Pagination page={page} pages={data.pages} total={data.total} onChange={(p) => setParams({ ...(status && { status }), page: p })} />
       </section>
-      {sel && <ComplaintDetail complaint={sel} onClose={closeDetail} />}
+      {sel && <ComplaintDetail complaint={sel} onClose={closeDetail}
+        onUpdated={(u) => setData((d) => ({ ...d, items: d.items.map((x) => (x._id === u._id ? u : x)) }))} />}
     </div>
   );
 }

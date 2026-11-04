@@ -1,13 +1,43 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Trash2, ImagePlus, RefreshCw } from 'lucide-react';
 import Modal from './Modal';
 import StatusBadge, { STATUSES } from './StatusBadge';
 import AuthImage from './AuthImage';
 import { fmtDateTime } from './format';
 import api, { errMsg } from '../api/client';
 import { useToast } from '../context/ToastContext';
+import compressImage from './compressImage';
 
-export default function ComplaintDetail({ complaint: c, onClose, onUpdated, admin }) {
+export default function ComplaintDetail({ complaint, onClose, onUpdated, admin }) {
   const toast = useToast();
+  const [c, setC] = useState(complaint); // local copy so photo changes show immediately
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileRef = useRef(null);
+  // Teachers can change the photo only while Pending; admins can remove it any time
+  const canDeletePhoto = admin || c.status === 'Pending';
+  const canUploadPhoto = !admin && c.status === 'Pending';
+
+  const applyUpdate = (data, msg) => { setC(data); onUpdated?.(data); toast(msg); };
+
+  const deletePhoto = async () => {
+    if (!window.confirm('Delete this photo permanently? This cannot be undone.')) return;
+    setPhotoBusy(true);
+    try { applyUpdate((await api.delete(`/complaints/${c._id}/image`)).data, 'Photo deleted'); }
+    catch (e) { toast(errMsg(e), 'error'); } finally { setPhotoBusy(false); }
+  };
+
+  const uploadPhoto = async (raw) => {
+    if (!raw) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(raw.type)) return toast('Please choose a JPG, PNG or WEBP image', 'error');
+    setPhotoBusy(true);
+    try {
+      const file = await compressImage(raw);
+      if (file.size > 5 * 1024 * 1024) throw new Error('Image is still over 5 MB after compression. Please choose a smaller photo.');
+      const fd = new FormData();
+      fd.append('image', file);
+      applyUpdate((await api.put(`/complaints/${c._id}/image`, fd)).data, c.image ? 'Photo replaced' : 'Photo added');
+    } catch (e) { toast(errMsg(e), 'error'); } finally { setPhotoBusy(false); if (fileRef.current) fileRef.current.value = ''; }
+  };
   const [status, setStatus] = useState(c.status);
   const [remarks, setRemarks] = useState(c.remarks || '');
   const [busy, setBusy] = useState(false);
@@ -19,6 +49,7 @@ export default function ComplaintDetail({ complaint: c, onClose, onUpdated, admi
     try {
       const { data } = await api.patch(`/complaints/${c._id}/status`, { status, remarks });
       toast(`Complaint ${data.complaintId} updated`);
+      setC(data);
       onUpdated?.(data);
       onClose();
     } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
@@ -44,7 +75,24 @@ export default function ComplaintDetail({ complaint: c, onClose, onUpdated, admi
             <dt>Description</dt><dd className="pre">{c.description}</dd>
             {!admin && c.remarks && <><dt>Admin Remarks</dt><dd className="pre">{c.remarks}</dd></>}
           </dl>
-          {c.image && <AuthImage complaintId={c._id} alt="Faulty equipment" />}
+          {c.image && <AuthImage complaintId={c._id} version={c.image} alt="Faulty equipment" />}
+          {(c.image ? canDeletePhoto || canUploadPhoto : canUploadPhoto) && (
+            <div className="photo-actions">
+              {canUploadPhoto && (
+                <button type="button" className="btn btn-light btn-sm" disabled={photoBusy} onClick={() => fileRef.current?.click()}>
+                  {c.image ? <><RefreshCw size={15} /> Change photo</> : <><ImagePlus size={15} /> Add photo</>}
+                </button>
+              )}
+              {c.image && canDeletePhoto && (
+                <button type="button" className="btn btn-danger-light btn-sm" disabled={photoBusy} onClick={deletePhoto}>
+                  <Trash2 size={15} /> Delete photo
+                </button>
+              )}
+              {photoBusy && <span className="muted small">Please wait…</span>}
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => uploadPhoto(e.target.files[0])} />
+            </div>
+          )}
+          {!admin && c.status !== 'Pending' && c.image && <p className="muted small">The photo can no longer be changed because the admin has started working on this complaint.</p>}
         </div>
         <div>
           {admin && (

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, ClipboardList, School, Users, Cpu, LogOut, Menu, X, FilePlus2, Monitor, KeyRound,
+  LayoutDashboard, ClipboardList, School, Users, Cpu, LogOut, Menu, X, FilePlus2, KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { disablePush } from '../api/push';
 import ChangePassword from './ChangePassword';
 import NotificationBell from './NotificationBell';
+import { Emblem, DeptLogo } from './GovBrand';
 
 // `short` is the label used in the mobile bottom bar
 const ADMIN_NAV = [
@@ -70,11 +71,12 @@ export default function Layout() {
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
           <div className="brand">
-            <div className="brand-mark"><Monitor size={22} /></div>
+            <Emblem />
             <div className="brand-text">
               <div className="brand-title">Samagra Shiksha · DNH</div>
-              <div className="brand-sub">Computer Lab Complaint Portal</div>
+              <div className="brand-sub">Education Department · Computer Lab Complaint Portal</div>
             </div>
+            <DeptLogo className="topbar-dept" />
           </div>
           <div className="topbar-user">
             <NotificationBell />

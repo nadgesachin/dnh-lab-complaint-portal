@@ -39,6 +39,16 @@ proxies the image, so photo URLs are never exposed. If Cloudinary fails (outage,
 the photo is saved to **MongoDB GridFS** instead and an error is logged — complaint submission never breaks.
 Without Cloudinary config, GridFS is used always.
 
+**Deleting / changing photos:** a teacher can add, replace or delete the photo of their own complaint while it is
+*Pending* (once the admin starts work the photo is frozen as evidence). An admin can delete any photo at any time
+(e.g. wrong or inappropriate image). Deletion removes the file from Cloudinary/GridFS and is recorded in the timeline.
+
+### Branding
+The header and login page show the State Emblem of India (public-domain artwork, `client/public/emblem-*.png`).
+Its use is governed by the *State Emblem of India (Prohibition of Improper Use) Act, 2005* — keep it only on the
+official department deployment. To also show the Samagra Shiksha logo, put the official file at
+`client/public/samagra-logo.png` and build with `VITE_DEPT_LOGO=/samagra-logo.png`.
+
 ### Option A — Docker (recommended)
 ```bash
 cp server/.env.example .env      # set JWT_SECRET (48+ random chars) and ADMIN_PASSWORD
@@ -121,4 +131,5 @@ GET   /api/components (POST/PUT/DELETE admin)
 GET   /api/complaints?q&status&school&teacher&component&from&to&page&limit
 GET   /api/complaints/export   (admin, CSV)          GET /api/complaints/:id   GET /api/complaints/:id/image
 POST  /api/complaints          (teacher, multipart)  PATCH /api/complaints/:id/status (admin)
+PUT   /api/complaints/:id/image (teacher, own, Pending)   DELETE /api/complaints/:id/image (teacher own+Pending, or admin)
 ```

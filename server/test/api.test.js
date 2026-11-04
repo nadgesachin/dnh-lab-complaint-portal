@@ -189,4 +189,44 @@ test('schools without UDISE: allowed, duplicates by name blocked, UDISE can be a
   assert.deepEqual([bulk.body.created, bulk.body.updated, bulk.body.failed], [1, 1, 0]);
 });
 
+test('photo: teacher can replace/delete only while Pending; admin can always delete; files really removed', async () => {
+  const files = () => mongoose.connection.db.collection('images.files').countDocuments();
+  const base = await files();
+  const c = (await api.post('/api/complaints').set(auth(S.t1)).field('component', String(S.comp._id)).field('description', 'photo test')
+    .attach('image', PNG, { filename: 'a.png', contentType: 'image/png' })).body;
+  assert.equal(await files(), base + 1);
+
+  // replace (old file removed, new stored)
+  const r = await api.put(`/api/complaints/${c._id}/image`).set(auth(S.t1)).attach('image', PNG, { filename: 'b.png', contentType: 'image/png' });
+  assert.equal(r.status, 200, r.body.message);
+  assert.notEqual(r.body.image, c.image);
+  assert.equal(await files(), base + 1);
+  assert.match(r.body.history.at(-1).remarks, /Photo updated/);
+
+  // other teacher / fake file / admin-upload are rejected
+  assert.equal((await api.delete(`/api/complaints/${c._id}/image`).set(auth(S.t2))).status, 404);
+  assert.equal((await api.put(`/api/complaints/${c._id}/image`).set(auth(S.t1)).attach('image', Buffer.from('not an image at all'), { filename: 'x.png', contentType: 'image/png' })).status, 400);
+  assert.equal((await api.put(`/api/complaints/${c._id}/image`).set(auth(S.admin)).attach('image', PNG, { filename: 'b.png', contentType: 'image/png' })).status, 403);
+
+  // teacher deletes while Pending
+  const d = await api.delete(`/api/complaints/${c._id}/image`).set(auth(S.t1));
+  assert.equal(d.status, 200, d.body.message);
+  assert.equal(d.body.image, undefined);
+  assert.equal(await files(), base);
+  assert.equal((await api.get(`/api/complaints/${c._id}/image`).set(auth(S.t1))).status, 404);
+  assert.equal((await api.delete(`/api/complaints/${c._id}/image`).set(auth(S.t1))).status, 400);
+
+  // add a photo again, then admin moves it to In Progress -> teacher can no longer change it
+  await api.put(`/api/complaints/${c._id}/image`).set(auth(S.t1)).attach('image', PNG, { filename: 'c.png', contentType: 'image/png' });
+  await api.patch(`/api/complaints/${c._id}/status`).set(auth(S.admin)).send({ status: 'In Progress', remarks: 'on it' });
+  assert.equal((await api.delete(`/api/complaints/${c._id}/image`).set(auth(S.t1))).status, 409);
+  assert.equal((await api.put(`/api/complaints/${c._id}/image`).set(auth(S.t1)).attach('image', PNG, { filename: 'd.png', contentType: 'image/png' })).status, 409);
+
+  // admin can still delete
+  const ad = await api.delete(`/api/complaints/${c._id}/image`).set(auth(S.admin));
+  assert.equal(ad.status, 200);
+  assert.match(ad.body.history.at(-1).remarks, /Photo removed by admin/);
+  assert.equal(await files(), base);
+});
+
 test('teardown', async () => { await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
