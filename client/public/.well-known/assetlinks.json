@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dnhlab.complaints",
+      "sha256_cert_fingerprints": [
+        "A1:1D:A5:59:31:14:22:0C:80:34:41:E9:87:C6:A7:FB:10:F4:BA:37:15:9D:50:12:04:0A:A9:18:80:6F:B9:C3"
+      ]
+    }
+  }
+]

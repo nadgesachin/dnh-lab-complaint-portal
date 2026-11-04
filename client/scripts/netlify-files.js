@@ -1,11 +1,15 @@
 // Writes Netlify _redirects and _headers into dist/ after `vite build`.
 // The CSP allows API calls only to VITE_API_URL (the Render backend).
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, existsSync, copyFileSync } from 'node:fs';
 
 const api = (process.env.VITE_API_URL || '').replace(/\/$/, '');
 if (!api) { console.error('VITE_API_URL is required for a Netlify build'); process.exit(1); }
 
-writeFileSync('dist/_redirects', '/*  /index.html  200\n');
+// Netlify skips dot-folders in zip deploys, so serve Android's Digital Asset Links file via a rewrite.
+// It must come before the SPA fallback, otherwise Android gets index.html and app verification fails.
+const hasAssetLinks = existsSync('dist/.well-known/assetlinks.json');
+if (hasAssetLinks) copyFileSync('dist/.well-known/assetlinks.json', 'dist/assetlinks.json');
+writeFileSync('dist/_redirects', (hasAssetLinks ? '/.well-known/assetlinks.json  /assetlinks.json  200!\n' : '') + '/*  /index.html  200\n');
 
 const csp = [
   "default-src 'self'",
@@ -38,5 +42,13 @@ writeFileSync('dist/_headers', `/*
 
 /sw.js
   Cache-Control: no-cache
+
+/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
 `);
 console.log('Netlify _redirects/_headers written (API:', api + ')');

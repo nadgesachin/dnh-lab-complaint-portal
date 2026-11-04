@@ -90,6 +90,33 @@ schools CRUD + **bulk CSV import** (upsert by UDISE code, per-row error report) 
 **Teacher** — dashboard with own status counts · register complaint (component, optional asset no., description, optional photo —
 large phone photos are compressed in the browser before upload) · complaint ID like `DNH-2026-00001` · track own complaints and admin remarks.
 
+## Android app (`android/`)
+
+A **Trusted Web Activity (TWA)**: a tiny launcher that opens the live PWA full-screen in the phone's Chrome engine.
+No app code is duplicated — every web deploy updates the app instantly, push notifications and camera upload work as on the web.
+
+- Package: `com.dnhlab.complaints` (permanent once published on Play Store)
+- APK size: well under 1 MB (no custom code, R8 + resource shrinking, English-only resources, WebP icons)
+- Falls back to an in-app WebView if no TWA-capable browser is installed
+- Website ownership is proven by `client/public/.well-known/assetlinks.json` (served via a Netlify rewrite);
+  without it the app shows a URL bar.
+
+**Build** (JDK 17+ and Android SDK 36 required):
+```bash
+cd android
+./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk  (direct install / sharing)
+./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab (Google Play upload)
+```
+Release signing reads `android/keystore.properties` (git-ignored) → keystore at `~/.android-keystores/dnh-lab-release.jks`.
+**Back up the keystore and its password.** Losing it means the app can never be updated.
+
+**Publishing on Google Play:** with Play App Signing, Google re-signs the app with its own key. Copy the
+*App signing key certificate SHA-256* from Play Console → Setup → App integrity, add it as a second entry in
+`sha256_cert_fingerprints` in `assetlinks.json`, and redeploy the website — otherwise the Play version shows a URL bar.
+
+**New version:** bump `versionCode` (and `versionName`) in `android/app/build.gradle.kts` — only needed when the
+wrapper itself changes (icon, name, URL); normal portal changes need no new APK.
+
 ## Notifications
 
 - **In-app bell** (both roles) with unread badge, also shown in the browser tab title as `(3) …`.
