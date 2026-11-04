@@ -1,0 +1,30 @@
+# Usage:
+#   cp server/.env.example .env   # fill JWT_SECRET (and ADMIN_PASSWORD)
+#   docker compose up -d --build
+#   docker compose exec app node src/seed.js     # first time only: creates admin + components
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/dnh_lab_complaints
+      UPLOAD_DIR: /data/uploads
+      NODE_ENV: production
+    ports: ["127.0.0.1:5000:5000"]   # expose only to Nginx on the host
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      mongo: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  uploads:

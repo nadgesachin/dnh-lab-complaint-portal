@@ -1,0 +1,102 @@
+# DNH School Computer Lab Complaint Portal
+
+Complaint management for computer labs across Dadra & Nagar Haveli schools.
+React (Vite) · Node/Express · MongoDB · JWT auth with role-based access (Admin / Teacher).
+
+## Local development
+
+Requirements: Node 16.17+ (20 LTS recommended) and MongoDB on `127.0.0.1:27017`.
+
+```bash
+npm run install:all
+npm run seed            # admin + lab components + demo school/teacher (dev only)
+npm run dev:server      # API  → http://localhost:5000
+npm run dev:client      # UI   → http://localhost:5173
+npm test                # API test suite (uses a separate *_test database)
+```
+
+Dev logins: `admin / admin123`, `teacher1 / teacher123`.
+
+## Production deployment
+
+### Option A — Docker (recommended)
+```bash
+cp server/.env.example .env      # set JWT_SECRET (48+ random chars) and ADMIN_PASSWORD
+docker compose up -d --build
+docker compose exec app node src/seed.js   # first time: creates admin + lab components
+```
+Put Nginx in front for HTTPS (`deploy/nginx.conf`, then `certbot --nginx`).
+
+### Option B — PM2 on a VM
+```bash
+npm run install:all && npm run build
+cp server/.env.example server/.env     # fill in values (NODE_ENV=production)
+npm run seed --prefix server           # prints the first admin password if ADMIN_PASSWORD is empty
+pm2 start deploy/ecosystem.config.js && pm2 save && pm2 startup
+```
+The API serves the built React app, so only one process/port (5000) is needed behind Nginx.
+
+### Go-live checklist
+- [ ] `NODE_ENV=production`, strong `JWT_SECRET` (the server refuses to start with a weak one)
+- [ ] Push notification keys: run `npm run vapid --prefix server` **once**, put the 2 lines in `.env` and keep them forever
+      (changing them later silently breaks every existing phone subscription). Set `VAPID_SUBJECT` to a real contact email.
+- [ ] HTTPS via Nginx + Let's Encrypt; `TRUST_PROXY=1`
+- [ ] MongoDB not exposed to the internet (bind to localhost / Docker network); enable auth if on a shared host
+- [ ] `UPLOAD_DIR` on persistent disk
+- [ ] Daily backups: `deploy/backup.sh` in cron (MongoDB dump + photos, 14-day retention) — test a restore once
+- [ ] Log in as admin, change the password, import schools (CSV), create teacher logins
+- [ ] Uptime monitor on `GET /api/health` (returns 503 if the DB is down)
+
+## Features
+
+**Admin** — dashboard (schools, teachers, complaint counts by status, resolution rate, top components, schools with most open complaints) ·
+complaints list with search + filters (school, teacher, component, status, date range) · **Export to Excel (CSV)** with the same filters ·
+complaint detail with photo, status update, mandatory remarks for Resolved/Rejected, full timeline ·
+schools CRUD + **bulk CSV import** (upsert by UDISE code, per-row error report) · teachers CRUD with generated temporary password,
+“copy login message” for WhatsApp/SMS, reset password, enable/disable, last-login · lab components CRUD.
+
+**Teacher** — dashboard with own status counts · register complaint (component, optional asset no., description, optional photo —
+large phone photos are compressed in the browser before upload) · complaint ID like `DNH-2026-00001` · track own complaints and admin remarks.
+
+## Notifications
+
+- **In-app bell** (both roles) with unread badge, also shown in the browser tab title as `(3) …`.
+  - Admins: notified of every new complaint.
+  - Teachers: notified when the admin changes status / adds remarks.
+  - Tapping a notification opens that complaint directly. Auto-deleted after 90 days.
+- **Phone / desktop push** (Web Push, no SMS provider needed): user taps 🔔 → *Turn on alerts* once per device.
+  Alerts arrive even when the portal is closed. Requires HTTPS in production.
+  - Android (Chrome/Edge/Firefox) and desktop browsers: works directly.
+  - iPhone/iPad (iOS 16.4+): only after *Share → Add to Home Screen* and opening the app from the home screen.
+  - Logging out removes that device's subscription (important for shared lab PCs).
+  - First-time activation can take several seconds on slow networks.
+
+## Mobile
+
+Installable as an app (PWA: *Add to Home Screen*). On phones: bottom navigation bar, tables become cards,
+filters collapse behind a *Filters* button, dialogs become bottom sheets, 16px inputs (no iOS zoom), safe-area support for notched phones.
+
+## Security
+
+- JWT (HS256) on every API route; password change/reset and account disable revoke existing sessions immediately.
+- Admin-issued passwords are temporary: the user must set their own (min 8 chars) before using the portal.
+- Login rate limit (10 failed attempts / 15 min per IP + username); bcrypt cost 12.
+- Teachers only see their own complaints; school is taken from the account, never from the request.
+- Complaint photos are private (served only to the owner teacher and admins), checked by file signature, 5 MB max, random names.
+- Helmet security headers + CSP, flat query parsing (blocks `?x[$ne]=` NoSQL injection), ObjectId validation, input length limits,
+  CSV-injection-safe export, no stack traces leaked to clients.
+- Records with history (schools, teachers, components) cannot be deleted — mark them inactive instead.
+
+## API summary
+
+```
+POST  /api/auth/login        GET /api/auth/me        POST /api/auth/change-password
+GET   /api/health            GET /api/dashboard      (admin: global, teacher: own)
+GET   /api/notifications     GET /api/notifications/unread-count   PATCH /api/notifications/:id/read   POST /api/notifications/read-all
+GET   /api/notifications/push-key   POST /api/notifications/subscribe   POST /api/notifications/unsubscribe
+CRUD  /api/schools  (+ POST /api/schools/bulk)       CRUD /api/teachers        (admin)
+GET   /api/components (POST/PUT/DELETE admin)
+GET   /api/complaints?q&status&school&teacher&component&from&to&page&limit
+GET   /api/complaints/export   (admin, CSV)          GET /api/complaints/:id   GET /api/complaints/:id/image
+POST  /api/complaints          (teacher, multipart)  PATCH /api/complaints/:id/status (admin)
+```

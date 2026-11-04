@@ -1,0 +1,9 @@
+# Used if this repo is linked to Netlify for automatic builds.
+# Set VITE_API_URL (Render backend URL) in Netlify → Site settings → Environment variables.
+[build]
+  base = "client"
+  command = "npm ci && npm run build:netlify"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
