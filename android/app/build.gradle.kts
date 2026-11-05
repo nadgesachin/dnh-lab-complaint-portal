@@ -25,13 +25,13 @@ android {
         applicationId = "com.dnhlab.complaints"
         minSdk = 21
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         manifestPlaceholders["hostName"] = siteHost
         manifestPlaceholders["defaultUrl"] = startUrl
-        resValue("string", "app_name", "DNH Lab Complaints")
-        resValue("string", "launcher_name", "Lab Complaints")
+        resValue("string", "app_name", "DNH ICT Lab")
+        resValue("string", "launcher_name", "DNH ICT Lab")
         // Keep only English resources from libraries (removes ~80 translations)
         resourceConfigurations += listOf("en")
     }

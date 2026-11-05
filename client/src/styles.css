@@ -631,3 +631,12 @@ body.no-scroll { overflow: hidden; }
   input, select, textarea { border: none !important; background: none !important; padding: 0 !important; appearance: none; }
 }
 @media (min-width: 701px) { .table th.right, .table td.right { display: table-cell; } }
+
+/* Sidebar scrolls on its own when the menu is taller than the screen (page behind does not scroll) */
+.sidebar { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.sidebar > nav { flex: 1 0 auto; }
+.sidebar-foot, .sidebar-user { flex-shrink: 0; }
+.sidebar-foot { margin-top: 12px; }
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 6px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
