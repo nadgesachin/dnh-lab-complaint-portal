@@ -112,7 +112,7 @@ Implements *ICT Lab Management & Monitoring System – Functional Requirements v
   (`/api/reports/template`, `/api/reports/template-export`, `POST /api/reports/import`). Imports create Drafts and
   never overwrite Submitted/Approved records.
 * **Inspections & repairs** with photo/PDF evidence (max 5 × 5 MB, file signature checked).
-* After deploying this version run `npm run seed` once (adds default blocks and migrates existing schools).
+* Default blocks and the migration of existing schools run automatically at server start (`server/src/migrate.js`).
 
 ## Features
 

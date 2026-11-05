@@ -9,7 +9,6 @@ const connectDB = require('./config/db');
 const User = require('./models/User');
 const School = require('./models/School');
 const Component = require('./models/Component');
-const Block = require('./models/Block');
 
 (async () => {
   await connectDB();
@@ -26,16 +25,7 @@ const Block = require('./models/Block');
   for (const name of components) await Component.updateOne({ name }, { $setOnInsert: { name } }, { upsert: true });
   console.log(`${components.length} lab components ensured`);
 
-  // Block master (editable later under Masters). Existing blocks are never changed.
-  const blocks = [['DNH', 'Silvassa'], ['DNH', 'Khanvel'], ['Daman', 'Daman'], ['Diu', 'Diu']];
-  for (const [district, name] of blocks) await Block.updateOne({ district, name }, { $setOnInsert: { district, name, isActive: true } }, { upsert: true });
-  console.log(`${blocks.length} default blocks ensured`);
-
-  // Migration for schools created before the ICT module: status field + district (all were DNH schools)
-  const m1 = await School.updateMany({ status: { $exists: false }, isActive: false }, { $set: { status: 'Closed' } });
-  const m2 = await School.updateMany({ status: { $exists: false } }, { $set: { status: 'Active', isActive: true } });
-  const m3 = await School.updateMany({ $or: [{ district: { $exists: false } }, { district: '' }], name: { $in: require('./data/dnh-schools') } }, { $set: { district: 'DNH' } });
-  if (m1.modifiedCount + m2.modifiedCount + m3.modifiedCount) console.log(`Migrated schools: ${m2.modifiedCount + m1.modifiedCount} status, ${m3.modifiedCount} district`);
+  await require('./migrate')(); // default blocks + school status/district migration
 
   if (process.argv.includes('--schools')) {
     await School.syncIndexes(); // UDISE index is unique only when a code is present

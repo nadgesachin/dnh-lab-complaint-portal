@@ -6,6 +6,7 @@ const app = require('./app');
 process.on('unhandledRejection', (e) => console.error('Unhandled rejection:', e));
 
 connectDB()
+  .then(() => require('./migrate')().catch((e) => console.error('[migrate] failed:', e.message)))
   .then(() => {
     const server = app.listen(env.PORT, () => console.log(`API running on http://localhost:${env.PORT} (${env.NODE_ENV})`));
     server.headersTimeout = 65000;
