@@ -37,7 +37,8 @@ export default function NotificationBell() {
   const go = (n) => {
     markRead(n);
     setOpen(false);
-    if (n.complaint) navigate(`/${user.role === 'admin' ? 'admin' : 'teacher'}/complaints?open=${n.complaint}`);
+    if (n.link) navigate(n.link);
+    else if (n.complaint) navigate(`/${user.role === 'admin' ? 'admin' : 'teacher'}/complaints?open=${n.complaint}`);
   };
 
   const turnOn = async () => {

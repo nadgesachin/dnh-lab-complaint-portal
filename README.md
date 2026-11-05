@@ -1,4 +1,4 @@
-# DNH School Computer Lab Complaint Portal
+# DNH ICT Lab Management & Monitoring System (with Lab Complaint Portal)
 
 **Live:** https://dnh-lab-complaints.netlify.app (UI, Netlify) · API: https://dnh-lab-complaints-api.onrender.com (Render, free tier) · DB: MongoDB Atlas
 
@@ -87,6 +87,32 @@ The API serves the built React app, so only one process/port (5000) is needed be
 - [ ] Daily backups: `deploy/backup.sh` in cron (MongoDB dump + photos, 14-day retention) — test a restore once
 - [ ] Log in as admin, change the password, import schools (CSV), create teacher logins
 - [ ] Uptime monitor on `GET /api/health` (returns 503 if the DB is down)
+
+## ICT Lab Management & Monitoring
+
+Implements *ICT Lab Management & Monitoring System – Functional Requirements v1.0* (Samagra Shiksha, DNH & DD).
+
+| Role | Can do |
+|---|---|
+| `admin` (UT Super Admin) | Everything: users, masters (blocks, academic year), school master, approve/return/re-open, exports, audit log |
+| `operator` (District/Block) | Schools in the assigned district (+ block): enter/update data, submit, verify submissions made by others |
+| `teacher` (School user) | Own school's ICT data form, inspections & evidence, lab complaints |
+| `viewer` | Read-only dashboard, school profiles, reports |
+| `auditor` | Read-only + audit log (every change with old/new value, logins, failed logins, exports) |
+
+* **Data form (Sections A–H)** per school per academic year, with the validation rules of section 8
+  (counts reconcile with totals, conditional fields, no future dates, UDISE 11 digits & unique, block from master).
+* **Workflow**: Draft → Submitted (read-only) → Approved / Returned. Approved data can be re-opened for
+  correction with a reason; the last approved figures stay on the dashboard until the correction is approved.
+  Operators cannot approve their own submissions. Approval also updates the official school master (Section A).
+* **Dashboard** (section 9 KPIs + charts) and **reports** (school summary, computers, devices, internet, staff,
+  submission status, not-verified-in-N-months, pending repairs, inspections, district/block summary) are built only
+  from approved data and respect all filters; Excel download and Print/PDF.
+* **Excel import/export** in the department's 8-sheet *School Data Collection Template* layout
+  (`/api/reports/template`, `/api/reports/template-export`, `POST /api/reports/import`). Imports create Drafts and
+  never overwrite Submitted/Approved records.
+* **Inspections & repairs** with photo/PDF evidence (max 5 × 5 MB, file signature checked).
+* After deploying this version run `npm run seed` once (adds default blocks and migrates existing schools).
 
 ## Features
 

@@ -37,11 +37,11 @@ export default function Login() {
           </div>
           <DeptLogo className="login-dept" />
         </div>
-        <h1>Computer Lab<br />Complaint Portal</h1>
+        <h1>ICT Lab Management<br />&amp; Monitoring System</h1>
         <ul>
-          <li>Report faulty lab equipment in under a minute</li>
-          <li>Track every complaint from Pending to Resolved</li>
-          <li>One place for all DNH school computer labs</li>
+          <li>Verified school-wise record of ICT labs, computers, Smart TV/IFP, internet and staff</li>
+          <li>Inspections, repair tracking and lab complaints in one place</li>
+          <li>UT, district and block dashboards with Excel/PDF reports</li>
         </ul>
       </div>
       <div className="login-card-wrap">

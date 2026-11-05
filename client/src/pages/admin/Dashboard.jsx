@@ -15,8 +15,8 @@ export default function AdminDashboard() {
   if (!d) return <div className="page-loading">Loading dashboard…</div>;
 
   const cards = [
-    { label: 'Total Schools', value: d.schools, icon: School, tone: 'indigo', to: '/admin/schools' },
-    { label: 'Total Teachers', value: d.teachers, icon: Users, tone: 'violet', to: '/admin/teachers' },
+    { label: 'Total Schools', value: d.schools, icon: School, tone: 'indigo', to: '/schools' },
+    { label: 'School Users', value: d.teachers, icon: Users, tone: 'violet', to: '/users' },
     { label: 'Total Complaints', value: d.complaints, icon: ClipboardList, tone: 'sky', to: '/admin/complaints' },
     { label: 'Pending', value: d.status.Pending, icon: Clock, tone: 'amber', to: '/admin/complaints?status=Pending' },
     { label: 'In Progress', value: d.status['In Progress'], icon: Wrench, tone: 'blue', to: '/admin/complaints?status=In%20Progress' },
@@ -29,7 +29,7 @@ export default function AdminDashboard() {
   return (
     <div className="page">
       <div className="page-head">
-        <div><h1>Dashboard Overview</h1><p className="muted">Computer lab complaints across all DNH schools</p></div>
+        <div><h1>Complaint Overview</h1><p className="muted">Computer lab complaints raised by schools</p></div>
       </div>
 
       <div className="stat-grid">

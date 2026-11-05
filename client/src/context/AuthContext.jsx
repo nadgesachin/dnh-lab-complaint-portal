@@ -38,4 +38,4 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthCtx);
-export const homeFor = (u) => (!u ? '/login' : u.mustChangePassword ? '/change-password' : u.role === 'admin' ? '/admin' : '/teacher');
+export const homeFor = (u) => (!u ? '/login' : u.mustChangePassword ? '/change-password' : u.role === 'teacher' ? '/teacher' : '/dashboard');

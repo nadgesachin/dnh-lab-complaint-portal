@@ -1,6 +1,6 @@
 {
-  "name": "DNH Computer Lab Complaint Portal",
-  "short_name": "Lab Complaints",
+  "name": "DNH ICT Lab Management & Monitoring",
+  "short_name": "DNH ICT Lab",
   "description": "Register and track computer lab complaints for DNH schools",
   "start_url": "/",
   "scope": "/",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FilePlus2, ClipboardList, Clock, Wrench, CheckCircle2, XCircle } from 'lucide-react';
+import { FilePlus2, ClipboardList, Clock, Wrench, CheckCircle2, XCircle, MonitorCheck, School } from 'lucide-react';
+import { SubBadge } from '../../ict/ui';
 import api, { errMsg } from '../../api/client';
 import LoadError from '../../components/LoadError';
 import { useAuth } from '../../context/AuthContext';
@@ -13,8 +14,14 @@ export default function TeacherDashboard() {
   const [d, setD] = useState(null);
   const [sel, setSel] = useState(null);
   const [error, setError] = useState('');
-  const load = () => { setError(''); api.get('/dashboard').then((r) => setD(r.data)).catch((e) => setError(errMsg(e))); };
-  useEffect(load, []);
+  const [ict, setIct] = useState(null);
+  const sid = user.school?.id;
+  const load = () => {
+    setError('');
+    api.get('/dashboard').then((r) => setD(r.data)).catch((e) => setError(errMsg(e)));
+    if (sid) api.get(`/submissions/school/${sid}`).then((r) => setIct(r.data)).catch(() => {});
+  };
+  useEffect(load, []); // eslint-disable-line
   if (error) return <LoadError message={error} onRetry={load} />;
   if (!d) return <div className="page-loading">Loading…</div>;
 
@@ -36,6 +43,26 @@ export default function TeacherDashboard() {
         </div>
         <Link to="/teacher/new" className="btn btn-primary btn-lg"><FilePlus2 size={20} /> Register New Complaint</Link>
       </div>
+
+      {ict && (
+        <section className={`card ict-card ict-${ict.status.replace(' ', '-').toLowerCase()}`}>
+          <div className="ict-card-icon"><MonitorCheck size={28} /></div>
+          <div className="ict-card-body">
+            <h3>School ICT Data {ict.year} <SubBadge status={ict.status} /></h3>
+            <p className="muted">{{
+              'Not Started': 'Please fill your school\'s ICT lab, computers, Smart TV/IFP, internet and staff details.',
+              Draft: `Draft saved${ict.errors?.length ? ` · ${ict.errors.length} item(s) still to complete` : ' · ready to submit'}.`,
+              Returned: `Returned for correction: ${ict.returnComment || ''}`,
+              Submitted: 'Submitted. Waiting for verification by your block/district officer.',
+              Approved: 'Approved. Update it again if anything changes (ask your operator to re-open).',
+            }[ict.status]}</p>
+          </div>
+          <div className="ict-card-actions">
+            <Link to={`/data/${sid}`} className="btn btn-primary">{ict.canEdit ? (ict.status === 'Not Started' ? 'Start' : 'Continue') : 'View'}</Link>
+            <Link to={`/schools/${sid}`} className="btn btn-light"><School size={16} /> Profile</Link>
+          </div>
+        </section>
+      )}
 
       <div className="stat-grid">
         {cards.map(({ label, value, icon: Icon, tone }) => (

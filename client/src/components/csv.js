@@ -22,11 +22,14 @@ export function parseCsv(text) {
 // Map flexible header names to school fields
 const HEADERS = {
   name: ['name', 'school name', 'school'],
-  udiseCode: ['udise', 'udise code', 'udisecode', 'udise_code'],
-  block: ['block', 'cluster'],
-  address: ['address', 'village', 'location'],
-  principalName: ['principal', 'principal name', 'hm', 'head master'],
-  contactNumber: ['contact', 'contact number', 'phone', 'mobile'],
+  udiseCode: ['udise', 'udise code', 'udisecode', 'udise_code', 'udise+ code', 'udise+ school code'],
+  district: ['district'],
+  block: ['block'],
+  village: ['village', 'village / locality', 'locality', 'address', 'location'],
+  category: ['category', 'school category'],
+  status: ['school status', 'status'],
+  principalName: ['principal', 'principal name', 'hm', 'head master', 'head of school', 'head of school name'],
+  contactNumber: ['contact', 'contact number', 'phone', 'mobile', 'official mobile number'],
 };
 
 export function rowsToSchools(rows) {
@@ -40,4 +43,4 @@ export function rowsToSchools(rows) {
   return data.filter((r) => (r[idx.name] || '').trim()).map((r) => Object.fromEntries(Object.entries(idx).map(([f, i]) => [f, (r[i] || '').trim()])));
 }
 
-export const SCHOOL_TEMPLATE = 'School Name,UDISE Code,Block,Principal Name,Contact Number,Address\r\nGHS Example,26010100999,Silvassa,Shri A. Patel,9876543210,Near Bus Stand\r\n';
+export const SCHOOL_TEMPLATE = 'School Name,UDISE Code,District,Block,Category,Principal Name,Contact Number,Village\r\nGHS Example,26010100999,DNH,Silvassa,Secondary,Shri A. Patel,9876543210,Amli\r\n';
