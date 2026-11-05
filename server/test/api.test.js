@@ -16,6 +16,7 @@ const app = require('../src/app');
 const User = require('../src/models/User');
 const School = require('../src/models/School');
 const Component = require('../src/models/Component');
+const Block = require('../src/models/Block');
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const api = request(app);
@@ -29,6 +30,7 @@ test('setup', async () => {
   await Promise.all([User.init(), School.syncIndexes(), Component.init()]);
   S.school1 = await School.create({ name: 'School One', udiseCode: '26000000001' });
   S.school2 = await School.create({ name: 'School Two', udiseCode: '26000000002' });
+  await Block.create([{ district: 'DNH', name: 'Silvassa' }, { district: 'DNH', name: 'Khanvel' }]);
   S.comp = await Component.create({ name: 'Monitor' });
   S.inactiveComp = await Component.create({ name: 'Old', isActive: false });
   await User.create({ name: 'Admin', username: 'admin', password: 'adminpass1', role: 'admin', mustChangePassword: false });
@@ -50,7 +52,7 @@ test('unauthenticated and forged tokens are rejected', async () => {
 });
 
 test('teacher cannot reach admin endpoints', async () => {
-  for (const [m, url] of [['get', '/api/schools'], ['get', '/api/teachers'], ['post', '/api/components'], ['post', '/api/schools/bulk'], ['get', '/api/complaints/export']])
+  for (const [m, url] of [['get', '/api/users'], ['post', '/api/schools'], ['get', '/api/teachers'], ['post', '/api/components'], ['post', '/api/schools/bulk'], ['get', '/api/complaints/export']])
     assert.equal((await api[m](url).set(auth(S.t1)).send({})).status, 403, `${m} ${url}`);
 });
 
@@ -139,7 +141,7 @@ test('disabling a teacher revokes access immediately', async () => {
 
 test('school bulk import upserts and reports bad rows', async () => {
   const r = await api.post('/api/schools/bulk').set(auth(S.admin)).send({ schools: [
-    { name: 'Imported', udiseCode: '26000000003', block: 'Khanvel' },
+    { name: 'Imported', udiseCode: '26000000003', district: 'DNH', block: 'Khanvel' },
     { name: 'School One Renamed', udiseCode: '26000000001' },
     { name: 'Bad', udiseCode: '123' },
   ] });
@@ -185,7 +187,8 @@ test('schools without UDISE: allowed, duplicates by name blocked, UDISE can be a
   assert.equal(u.body.udiseCode, '26010199999');
   const cleared = await api.put(`/api/schools/${a.body._id}`).set(auth(S.admin)).send({ name: 'C.P.S. Baldevi', udiseCode: '' });
   assert.equal(cleared.body.udiseCode, undefined);
-  const bulk = await api.post('/api/schools/bulk').set(auth(S.admin)).send({ schools: [{ name: 'C.P.S. Baldevi', block: 'Khanvel' }, { name: 'C.P.S. Galonda' }] });
+  const bulk = await api.post('/api/schools/bulk').set(auth(S.admin)).send({ schools: [{ name: 'C.P.S. Baldevi', district: 'DNH', block: 'Khanvel' }, { name: 'C.P.S. Galonda' }] });
+  assert.equal((await api.post('/api/schools/bulk').set(auth(S.admin)).send({ schools: [{ name: 'X', district: 'DNH', block: 'Nowhere' }] })).body.failed, 1, 'block must be in master');
   assert.deepEqual([bulk.body.created, bulk.body.updated, bulk.body.failed], [1, 1, 0]);
 });
 

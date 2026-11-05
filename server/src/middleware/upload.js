@@ -23,4 +23,18 @@ function sniff(buf) {
   return null;
 }
 
-module.exports = { upload, sniff };
+// Inspection evidence: photos or PDF documents, up to 5 files of 5 MB each
+const EVIDENCE_TYPES = [...TYPES, 'application/pdf'];
+const evidenceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 5, fields: 30 },
+  fileFilter: (req, file, cb) => {
+    if (EVIDENCE_TYPES.includes(file.mimetype)) return cb(null, true);
+    const err = new Error('Only JPG, PNG, WEBP images or PDF documents are allowed');
+    err.status = 400;
+    cb(err);
+  },
+});
+const sniffEvidence = (buf) => sniff(buf) || (buf && buf.subarray(0, 5).toString() === '%PDF-' ? 'application/pdf' : null);
+
+module.exports = { upload, sniff, evidenceUpload, sniffEvidence };

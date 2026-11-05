@@ -40,7 +40,7 @@ function saveToGridFS(buffer, contentType, meta) {
 // A Cloudinary problem (outage, quota, wrong key permissions) must never stop a teacher from
 // filing a complaint: fall back to GridFS and log loudly so the admin/dev can fix the config.
 async function saveImage(buffer, contentType, meta = {}) {
-  if (useCloudinary) {
+  if (useCloudinary && contentType !== 'application/pdf') {
     try { return await saveToCloudinary(buffer); }
     catch (e) {
       console.error(`[storage] Cloudinary upload failed (${e.http_code || ''} ${e.message}) - saved to GridFS instead. ` +

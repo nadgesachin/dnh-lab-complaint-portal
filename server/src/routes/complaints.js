@@ -6,6 +6,7 @@ const { upload, sniff } = require('../middleware/upload');
 const { saveImage, deleteImage, sendImage } = require('../storage');
 const { asyncH, escapeRegex, str, isId, istDay } = require('../utils');
 const notify = require('../notify');
+const { audit } = require('../ict/audit');
 
 const POP = [
   { path: 'school', select: 'name udiseCode block' },
@@ -60,6 +61,7 @@ router.get('/export', allow('admin'), asyncH(async (req, res) => {
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="complaints-${stamp}.csv"`);
+  await audit(req, { action: 'export', entity: 'Report', entityId: 'complaints', summary: 'Exported complaints CSV' });
   res.write('﻿'); // BOM so Excel reads UTF-8 correctly
   res.write(['Complaint ID', 'Date & Time', 'School', 'UDISE Code', 'Block', 'Teacher', 'Teacher Phone', 'Component',
     'System/Asset No.', 'Description', 'Status', 'Admin Remarks', 'Last Updated'].map(cell).join(',') + '\r\n');
@@ -114,6 +116,7 @@ router.post('/', allow('teacher'), upload.single('image'), asyncH(async (req, re
       history: [{ status: 'Pending', remarks: 'Complaint registered', by: req.user._id }],
     });
     await complaint.populate(POP);
+    await audit(req, { action: 'create', entity: 'Complaint', entityId: complaint._id, school: complaint.school._id, summary: `Registered complaint ${complaint.complaintId} (${complaint.component.name})` });
     await notify.complaintCreated(complaint, req.user, complaint.school.name, complaint.component.name);
     res.status(201).json(complaint);
   } catch (e) {
@@ -179,10 +182,12 @@ router.patch('/:id/status', allow('admin'), asyncH(async (req, res) => {
   if (!c) return res.status(404).json({ message: 'Complaint not found' });
   if (c.status === status && (remarks ?? '') === (c.remarks ?? ''))
     return res.status(400).json({ message: 'Nothing changed' });
+  const changes = [{ field: 'status', from: c.status, to: status }, { field: 'remarks', from: c.remarks || null, to: remarks ?? c.remarks ?? null }].filter((x) => x.from !== x.to);
   c.status = status;
   if (remarks !== undefined) c.remarks = remarks;
   c.history.push({ status, remarks, by: req.user._id });
   await c.save();
+  await audit(req, { action: 'update', entity: 'Complaint', entityId: c._id, school: c.school, summary: `Complaint ${c.complaintId} set to ${status}`, changes });
   await notify.statusChanged(c, status, remarks);
   res.json(await c.populate(POP));
 }));

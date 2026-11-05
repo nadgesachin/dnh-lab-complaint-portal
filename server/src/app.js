@@ -8,7 +8,8 @@ const fs = require('fs');
 const multer = require('multer');
 const mongoose = require('mongoose');
 const env = require('./config/env');
-const { protect } = require('./middleware/auth');
+const { protect, allow } = require('./middleware/auth');
+const usersRouter = require('./routes/users');
 
 const app = express();
 
@@ -46,11 +47,19 @@ app.get('/api/health', (req, res) => {
   res.status(ok ? 200 : 503).json({ ok, db: ok ? 'up' : 'down', uptime: Math.round(process.uptime()) });
 });
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/dashboard', protect, require('./routes/dashboard'));
-app.use('/api/schools', protect, require('./routes/schools'));
-app.use('/api/teachers', protect, require('./routes/teachers'));
+// Complaint module (lab complaints raised by school users, handled by the UT admin)
+app.use('/api/dashboard', protect, allow('admin', 'teacher'), require('./routes/dashboard'));
 app.use('/api/components', protect, require('./routes/components'));
-app.use('/api/complaints', protect, require('./routes/complaints'));
+app.use('/api/complaints', protect, allow('admin', 'teacher'), require('./routes/complaints'));
+// ICT Lab Management & Monitoring
+app.use('/api/masters', protect, require('./routes/masters'));
+app.use('/api/schools', protect, require('./routes/schools'));
+app.use('/api/users', protect, usersRouter());
+app.use('/api/teachers', protect, usersRouter({ defaultRole: 'teacher' }));
+app.use('/api/submissions', protect, require('./routes/submissions'));
+app.use('/api/inspections', protect, require('./routes/inspections'));
+app.use('/api/reports', protect, require('./routes/reports'));
+app.use('/api/audit', protect, require('./routes/audit'));
 app.use('/api/notifications', protect, require('./routes/notifications'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'Not found' }));
 
@@ -66,7 +75,8 @@ app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError)
-    return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'Image must be under 5 MB' : 'Invalid upload' });
+    return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (images/PDF max 5 MB, Excel max 10 MB)'
+      : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? 'Too many files (maximum 5)' : 'Invalid upload' });
   if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request is too large' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON' });
   if (err.code === 11000) {

@@ -23,4 +23,28 @@ async function statusChanged(complaint, status, remarks) {
   } catch (e) { console.error('notify statusChanged failed:', e.message); }
 }
 
-module.exports = { complaintCreated, statusChanged };
+// Generic notification to a set of users (ICT data workflow, inspections)
+async function toUsers(userIds, { type, title, message, link }) {
+  try {
+    const ids = [...new Set(userIds.map(String))];
+    if (!ids.length) return;
+    await Notification.insertMany(ids.map((u) => ({ user: u, type, title, message, link })));
+    await push.sendToUsers(ids, { title, body: message || '', url: link || '/', tag: `${type}-${link || ''}` });
+  } catch (e) { console.error('notify toUsers failed:', e.message); }
+}
+
+// Admins + operators whose geography covers this school
+async function verifiersFor(school) {
+  const users = await User.find({
+    isActive: true,
+    $or: [
+      { role: 'admin' },
+      { role: 'operator', district: school.district, $or: [{ block: { $in: [null, ''] } }, { block: school.block }] },
+    ],
+  }).select('_id').lean();
+  return users.map((u) => u._id);
+}
+
+const schoolUsers = async (schoolId) => (await User.find({ role: 'teacher', school: schoolId, isActive: true }).select('_id').lean()).map((u) => u._id);
+
+module.exports = { complaintCreated, statusChanged, toUsers, verifiersFor, schoolUsers };
