@@ -3,24 +3,23 @@
 // One place for the rules so the API, Excel import and reports always agree.
 
 const ENUMS = {
-  district: ['DNH', 'Daman', 'Diu'],
-  category: ['Primary', 'Upper Primary', 'Secondary', 'Higher Secondary', 'Other'],
-  management: ['Government', 'Government Aided', 'Other'],
+  district: ['Diu', 'DAMAN', 'DNH'],
+  category: ['Primary with Upper Primary', 'Secondary with Higher Secondary', 'Secondary Only', 'Pr. Up Pr. and Secondary Only', 'Upper Primary only', 'Upper Pr. and Secondary', 'Primary'],
+  management: ['Department of Education'],
   schoolStatus: ['Active', 'Merged', 'Closed', 'Upgraded', 'Downgraded'],
   yesNo: ['Yes', 'No'],
-  labStatus: ['Functional', 'Partially Functional', 'Non-Functional', 'Establishment in Progress', 'Not Established'],
+  labStatus: ['Functional', 'Establishment in Progress', 'NA'],
   electricity: ['Available', 'Not Available', 'Intermittent'],
   powerBackup: ['UPS', 'Inverter', 'Generator', 'None', 'Other'],
   furniture: ['Adequate', 'Inadequate', 'Not Available'],
   deviceCategory: ['Smart TV', 'Interactive Flat Panel', 'Projector', 'Other'],
   yesNoNA: ['Yes', 'No', 'Not Applicable'],
-  connectionType: ['FTTH', 'Broadband', 'Leased Line', 'Telephone Line with Modem', 'USB Modem / Dongle', 'Portable Hotspot',
-    '4G/5G Router', 'AirFiber', 'Other', 'No Connection'],
+  connectionType: ['3-Telephone line with modem', '1-Broadband/Leased Line', '5-Any Other type of connection', '2-USB Modem/dongle/Portable Hotspot', '4-Mobile phone Internet'],
   isp: ['BSNL', 'Jio', 'Airtel', 'Other', 'Not Known'],
   connectionStatus: ['Working', 'Not Working', 'Intermittent', 'Temporarily Disconnected', 'Not Applicable'],
-  staffRole: ['ICT Instructor', 'Computer Teacher', 'Other'],
+  staffRole: ['ICT Instructor Samagra Shiksha', 'Computer Instructor Outsource', 'Part Time Computer Instructor', 'Computer Teacher'],
   employmentStatus: ['In Position', 'Vacant', 'On Leave', 'Resigned', 'Contract Ended', 'Other'],
-  engagementType: ['Regular', 'Contractual', 'Outsourced', 'Guest', 'Other'],
+  engagementType: ['Contractual', 'Guest faculty / Part Time', 'Regular'],
   classes: ['I-V', 'VI-VIII', 'IX-X', 'XI-XII', 'Multiple', 'Other'],
   issueCategory: ['Computer', 'Smart TV / IFP', 'Internet', 'Power', 'Network', 'Furniture', 'Other'],
   inspDeviceCategory: ['Computer', 'Smart TV', 'Interactive Flat Panel', 'Projector', 'Other'],
@@ -133,7 +132,11 @@ function sanitize(input = {}) {
 /* ---------- derived, school-level indicators ---------- */
 function derive(data) {
   const m = data?.staff?.members || [];
-  const has = (role) => m.some((x) => x.role === role && STAFF_ACTIVE.includes(x.employmentStatus) && x.name);
+  const has = (role) => m.some((x) => {
+    const isInstructor = role === 'ICT Instructor' && /ICT Instructor Samagra Shiksha|Part Time Computer Instructor/i.test(x.role || '');
+    const isTeacher = role === 'Computer Teacher' && /Computer Instructor Outsource|Computer Teacher/i.test(x.role || '');
+    return (isInstructor || isTeacher) && STAFF_ACTIVE.includes(x.employmentStatus) && x.name;
+  });
   return {
     ictInstructorAvailable: has('ICT Instructor') ? 'Yes' : 'No',
     computerTeacherAvailable: has('Computer Teacher') ? 'Yes' : 'No',
@@ -189,11 +192,11 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
   oneOfErr('lab', 'status', l.status, ENUMS.labStatus, 'ICT Lab status');
   if (l.available === 'Yes') {
     req('lab', 'status', l.status, 'ICT Lab status');
-    if (l.status === 'Not Established') add('lab', 'status', 'Lab is marked available, so status cannot be "Not Established"');
+    if (l.status === 'NA') add('lab', 'status', 'Lab is marked available, so status cannot be "NA"');
     req('lab', 'approvalYear', l.approvalYear, 'Year of approval');
     req('lab', 'establishmentYear', l.establishmentYear, 'Year of establishment');
-  } else if (l.available === 'No' && l.status && !['Not Established', 'Establishment in Progress'].includes(l.status))
-    add('lab', 'status', 'Lab is marked not available, so status must be "Not Established" or "Establishment in Progress"');
+  } else if (l.available === 'No' && l.status && !['NA', 'Establishment in Progress'].includes(l.status))
+    add('lab', 'status', 'Lab is marked not available, so status must be "NA" or "Establishment in Progress"');
   year('lab', 'approvalYear', l.approvalYear, 'Year of approval', 'Not Known');
   year('lab', 'establishmentYear', l.establishmentYear, 'Year of establishment', 'Not Established');
   if (/^\d{4}$/.test(l.approvalYear) && /^\d{4}$/.test(l.establishmentYear) && Number(l.establishmentYear) < Number(l.approvalYear))

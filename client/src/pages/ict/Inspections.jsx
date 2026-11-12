@@ -117,6 +117,7 @@ export default function Inspections() {
         {office && <Select aria-label="School" value={params.get('school') || ''} onChange={(v) => setP('school', v)} options={schools.map((s) => ({ value: s._id, label: s.name }))} placeholder="All schools" />}
         <Select aria-label="Status" value={params.get('status') || ''} onChange={(v) => setP('status', v)} options={E.issueStatus} placeholder="Any status" />
         <Select aria-label="Issue category" value={params.get('issueCategory') || ''} onChange={(v) => setP('issueCategory', v)} options={E.issueCategory} placeholder="All categories" />
+        <Select aria-label="Device category" value={params.get('deviceCategory') || ''} onChange={(v) => setP('deviceCategory', v)} options={E.inspDeviceCategory} placeholder="All devices" />
         <label className="date-f"><span>From</span><input type="date" value={params.get('from') || ''} onChange={(e) => setP('from', e.target.value)} /></label>
         <label className="date-f"><span>To</span><input type="date" value={params.get('to') || ''} onChange={(e) => setP('to', e.target.value)} /></label>
       </div>

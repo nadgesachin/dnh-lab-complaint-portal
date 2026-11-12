@@ -40,7 +40,7 @@ export default function IctDashboard() {
     { label: 'Computer Functionality', value: k.computers.functionalityPct == null ? '—' : `${k.computers.functionalityPct}%`, sub: `${num(k.computers.working)} working · ${num(k.computers.notWorking)} not working`, icon: Activity, tone: 'blue', to: link('/reports', { r: 'computers' }) },
     { label: 'Smart TV / IFP Installed', value: (k.devices['Smart TV']?.installed || 0) + (k.devices['Interactive Flat Panel']?.installed || 0), sub: `TV ${k.devices['Smart TV']?.installed || 0} · IFP ${k.devices['Interactive Flat Panel']?.installed || 0}`, icon: Tv, tone: 'violet', to: link('/reports', { r: 'devices' }) },
     { label: 'Internet Connected Schools', value: k.internetConnected, icon: Wifi, tone: 'green', to: link('/reports', { r: 'internet' }) },
-    { label: 'Schools with ICT Instructor', value: k.ictInstructor, icon: UserCheck, tone: 'indigo', to: link('/reports', { r: 'staff', staff: 'ICT Instructor' }) },
+    { label: 'Schools with ICT Instructor', value: k.ictInstructor, icon: UserCheck, tone: 'indigo', to: link('/reports', { r: 'staff', staff: 'ICT Instructor Samagra Shiksha' }) },
     { label: 'Schools with Computer Teacher', value: k.computerTeacher, icon: Users, tone: 'violet', to: link('/reports', { r: 'staff', staff: 'Computer Teacher' }) },
     { label: 'Pending Repairs', value: d.pending.inspections + d.pending.complaints, sub: `${d.pending.inspections} inspection issues · ${d.pending.complaints} complaints`, icon: Wrench, tone: 'amber', to: link('/reports', { r: 'pending-repairs' }) },
     { label: 'Not Verified in 6 Months', value: k.freshness.notVerified6, icon: CalendarClock, tone: 'red', to: link('/reports', { r: 'not-verified' }) },

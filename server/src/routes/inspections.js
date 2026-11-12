@@ -83,6 +83,7 @@ router.get('/', asyncH(async (req, res) => {
   if (q.open === '1') filter.status = { $in: ['Open', 'In Progress'] };
   else if (ENUMS.issueStatus.includes(str(q.status))) filter.status = str(q.status);
   if (ENUMS.issueCategory.includes(str(q.issueCategory))) filter.issueCategory = str(q.issueCategory);
+  if (ENUMS.inspDeviceCategory.includes(str(q.deviceCategory))) filter.deviceCategory = str(q.deviceCategory);
   if (/^\d{4}-\d{2}-\d{2}$/.test(str(q.from)) || /^\d{4}-\d{2}-\d{2}$/.test(str(q.to)))
     filter.inspectionDate = { ...(str(q.from) && { $gte: str(q.from) }), ...(str(q.to) && { $lte: str(q.to) }) };
   const text = str(q.q).slice(0, 100);

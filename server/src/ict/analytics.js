@@ -46,7 +46,7 @@ async function dataset(user, filters) {
   if (f.deviceCategory) rows = rows.filter((r) => r.data.devices.some((d) => d.category === f.deviceCategory && (d.totalInstalled || d.installationPending)));
   if (f.staff) rows = rows.filter((r) => {
     const { ictInstructorAvailable: i, computerTeacherAvailable: c } = r.derived;
-    return f.staff === 'ICT Instructor' ? i === 'Yes' : f.staff === 'Computer Teacher' ? c === 'Yes' : f.staff === 'Both' ? i === 'Yes' && c === 'Yes' : i === 'No' && c === 'No';
+    return /ICT Instructor Samagra Shiksha|Part Time Computer Instructor/i.test(f.staff) ? i === 'Yes' : /Computer Instructor Outsource|Computer Teacher/i.test(f.staff) ? c === 'Yes' : i === 'No' && c === 'No';
   });
   return { filters: f, rows };
 }

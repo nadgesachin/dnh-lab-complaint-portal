@@ -171,7 +171,10 @@ export default function DataForm() {
   const cSum = [c.working, c.notWorking, c.underRepair, c.unused].reduce((a, v) => a + (Number(v) || 0), 0);
   const cOk = c.total !== '' && c.total != null && cSum === Number(c.total);
   const usedCats = data.devices.map((d) => d.category);
-  const derivedStaff = (role) => data.staff.members.some((m) => m.role === role && ['In Position', 'On Leave'].includes(m.employmentStatus) && m.name);
+  const derivedStaff = (role) => data.staff.members.some((m) => {
+    const okRole = role === 'ICT Instructor' ? /ICT Instructor Samagra Shiksha|Part Time Computer Instructor/i.test(m.role || '') : /Computer Instructor Outsource|Computer Teacher/i.test(m.role || '');
+    return okRole && ['In Position', 'On Leave'].includes(m.employmentStatus) && m.name;
+  });
   const isOffice = user.role !== 'teacher';
 
   return (
@@ -254,7 +257,7 @@ export default function DataForm() {
         <h3><span className="sec-letter">B</span> ICT Lab</h3>
         <div className="form-grid">
           <Sel k="lab.available" label="ICT Lab available" req options={E.yesNo} />
-          <Sel k="lab.status" label="ICT Lab status" req={data.lab.available === 'Yes'} options={data.lab.available === 'No' ? ['Not Established', 'Establishment in Progress'] : E.labStatus} />
+          <Sel k="lab.status" label="ICT Lab status" req={data.lab.available === 'Yes'} options={data.lab.available === 'No' ? ['NA', 'Establishment in Progress'] : E.labStatus} />
           {data.lab.available !== 'No' && <>
             <Txt k="lab.approvalYear" label="Year of approval" req={data.lab.available === 'Yes'} placeholder="YYYY or Not Known" list="yr-nk" />
             <Txt k="lab.establishmentYear" label="Year of establishment" req={data.lab.available === 'Yes'} placeholder="YYYY or Not Established" list="yr-ne" />

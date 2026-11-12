@@ -46,7 +46,7 @@ export function IctFilters({ value, onChange, fields = ALL, children }) {
     internetType: <Select key="internetType" aria-label="Internet type" value={value.internetType} onChange={(v) => set('internetType', v)} options={e.connectionType} placeholder="Any internet type" />,
     deviceCategory: <Select key="deviceCategory" aria-label="Device category" value={value.deviceCategory} onChange={(v) => set('deviceCategory', v)} options={e.deviceCategory} placeholder="All devices" />,
     staff: <Select key="staff" aria-label="Staff availability" value={value.staff} onChange={(v) => set('staff', v)}
-      options={['ICT Instructor', 'Computer Teacher', 'Both', { value: 'None', label: 'Neither' }]} placeholder="Any staff" />,
+      options={['ICT Instructor Samagra Shiksha', 'Computer Instructor Outsource', 'Part Time Computer Instructor', 'Computer Teacher']} placeholder="Any staff" />,
   };
   const active = fields.filter((k) => k !== 'year' && value[k]).length;
   return (
