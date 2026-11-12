@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Save, Send, CheckCircle2, Undo2, RotateCcw, Plus, Trash2, Printer, AlertTriangle, Info, ArrowLeft, ClipboardCheck,
+  Save, Send, CheckCircle2, Undo2, RotateCcw, Plus, Trash2, Printer, AlertTriangle, Info, ArrowLeft,
 } from 'lucide-react';
 import api, { errMsg } from '../../api/client';
 import LoadError from '../../components/LoadError';
@@ -19,8 +19,7 @@ const SECTIONS = [
   { id: 'devices', letter: 'D', title: 'Smart TV / Interactive Panel' },
   { id: 'internet', letter: 'E', title: 'Internet' },
   { id: 'staff', letter: 'F', title: 'ICT Instructor / Computer Teacher' },
-  { id: 'evidence', letter: 'G', title: 'Inspection & Evidence' },
-  { id: 'declaration', letter: 'H', title: 'Declaration' },
+  { id: 'declaration', letter: 'G', title: 'Declaration' },
 ];
 const DECLARATION = 'I hereby certify that the information submitted for this school has been checked against the available physical records and/or physical verification carried out on the date mentioned. The details of ICT Lab, computers, Smart TV/Interactive Panels, internet connectivity and staff availability are true to the best of my knowledge. Any discrepancy or change will be reported to the concerned authority.';
 
@@ -263,7 +262,6 @@ export default function DataForm() {
           <Sel k="lab.roomAvailable" label="Lab room available" req options={E.yesNo} />
           <Sel k="lab.electricity" label="Electricity" req options={E.electricity} />
           <Sel k="lab.furniture" label="Furniture" options={E.furniture} />
-          <DateF k="lab.verificationDate" label="Last physical verification date" req />
           <Txt k="lab.verifiedByName" label="Verified by (name)" />
           <Txt k="lab.verifiedByDesignation" label="Verified by (designation)" />
         </div>
@@ -284,7 +282,6 @@ export default function DataForm() {
           <Num k="computers.notWorking" label="Not working" req />
           <Num k="computers.underRepair" label="Under repair" req />
           <Num k="computers.unused" label="Unused / stored" />
-          <DateF k="computers.verificationDate" label="Last computer verification date" req />
           <Txt k="computers.verifiedBy" label="Verified by" />
         </div>
         {c.total !== '' && c.total != null && (
@@ -348,7 +345,6 @@ export default function DataForm() {
               setDirty(true);
             }} /><Err k="internet.available" /></label>
           {data.internet.available === 'Yes' && <Sel k="internet.wifi" label="Wi-Fi in ICT lab / classrooms" options={E.yesNo} />}
-          <DateF k="internet.verifiedDate" label="Last verified date (test the connection)" req />
         </div>
         {data.internet.available === 'No' && <p className="muted small">Connection type will be recorded as “No Connection”.</p>}
         <Err k="internet.connections" />
@@ -378,7 +374,6 @@ export default function DataForm() {
           <span>Computer Teacher available: <b className={derivedStaff('Computer Teacher') ? 'ok' : 'no'}>{derivedStaff('Computer Teacher') ? 'Yes' : 'No'}</b></span>
           <span className="muted small">(worked out from the staff rows below)</span>
         </div>
-        <div className="form-grid"><DateF k="staff.verifiedDate" label="Staff verification date" req /></div>
         <p className="muted small">One row per person per role. Do not list one person as both ICT Instructor and Computer Teacher unless they really hold both roles. For a vacant post, choose status “Vacant” and leave the name empty.</p>
         <Err k="staff.members" />
         {data.staff.members.map((m, i) => (
@@ -402,18 +397,12 @@ export default function DataForm() {
         {!ro && <div className="add-row"><button type="button" className="btn btn-light btn-sm" onClick={() => set('staff.members', [...data.staff.members, blankStaff()])}><Plus size={15} /> Add staff / vacant post</button></div>}
       </section>
 
-      {/* G */}
-      <section className="card form-section" ref={(el) => { refs.current.evidence = el; }}>
-        <h3><span className="sec-letter">G</span> Inspection & Evidence</h3>
-        <p className="muted">Faults found during inspections, repair follow-up and photographs / documents are recorded under <b>Inspections & Repairs</b>. Avoid photos showing students.</p>
-        <Link className="btn btn-light fit" to={`/inspections?school=${schoolId}`}><ClipboardCheck size={17} /> Open inspections for this school</Link>
-        <label className="field mt"><span>General remarks</span>
-          <textarea rows={3} maxLength={1000} value={data.remarks || ''} disabled={ro} onChange={(e) => set('remarks', e.target.value)} /></label>
-      </section>
+      <label className="field mt"><span>General remarks</span>
+        <textarea rows={3} maxLength={1000} value={data.remarks || ''} disabled={ro} onChange={(e) => set('remarks', e.target.value)} /></label>
 
       {/* H */}
       <section className="card form-section" ref={(el) => { refs.current.declaration = el; }}>
-        <h3><span className="sec-letter">H</span> Declaration by Head of School</h3>
+        <h3><span className="sec-letter">G</span> Declaration by Head of School</h3>
         <blockquote className="declaration">{DECLARATION}</blockquote>
         <label className={`declare-check ${errMap['declaration.accepted'] ? 'has-err' : ''}`}>
           <input type="checkbox" disabled={ro} checked={!!data.declaration.accepted} onChange={(e) => set('declaration.accepted', e.target.checked)} />

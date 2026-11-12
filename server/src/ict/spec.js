@@ -203,7 +203,6 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
   oneOfErr('lab', 'electricity', l.electricity, ENUMS.electricity, 'Electricity status');
   oneOfErr('lab', 'furniture', l.furniture, ENUMS.furniture, 'Furniture status');
   if (l.powerBackup.includes('None') && l.powerBackup.length > 1) add('lab', 'powerBackup', 'Power backup cannot be "None" together with other options');
-  dateErr('lab', 'verificationDate', l.verificationDate, 'Last physical verification date', { required: true });
 
   // C. Computers: mutually exclusive statuses must add up to the total
   const c = data.computers;
@@ -221,7 +220,6 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
   }
   if (ok(c.total) && ok(c.desktop) && ok(c.laptop) && c.desktop + c.laptop !== c.total)
     add('computers', 'desktop', `Desktop (${c.desktop}) + Laptop (${c.laptop}) must equal Total computers (${c.total})`);
-  dateErr('computers', 'verificationDate', c.verificationDate, 'Last computer verification date', { required: true });
 
   // D. Smart TV / IFP / Projector (one row per category, never combined)
   const seen = new Set();
@@ -269,11 +267,9 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
       if (Number.isNaN(x.speedMbps) || (x.speedMbps != null && (x.speedMbps <= 0 || x.speedMbps > 100000))) add('internet', f('speedMbps'), `${lbl}: speed must be a number in Mbps`);
     });
   }
-  dateErr('internet', 'verifiedDate', n.verifiedDate, 'Internet last verified date', { required: true });
 
   // F. Staff
   const st = data.staff;
-  dateErr('staff', 'verifiedDate', st.verifiedDate, 'Staff verification date', { required: true });
   st.members.forEach((x, i) => {
     const f = (k) => `staff.members.${i}.${k}`, lbl = `Staff row ${i + 1}`;
     req('staff', f('role'), x.role, `${lbl}: role / designation`);
