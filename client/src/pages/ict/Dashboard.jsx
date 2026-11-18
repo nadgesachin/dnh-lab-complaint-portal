@@ -38,7 +38,9 @@ export default function IctDashboard() {
     { label: 'Lab Establishment in Progress', value: k.labInProgress, icon: Construction, tone: 'amber', to: link('/reports', { r: 'school-summary', labStatus: 'Establishment in Progress' }) },
     { label: 'Total Computers', value: k.computers.total, icon: Cpu, tone: 'sky', to: link('/reports', { r: 'computers' }) },
     { label: 'Computer Functionality', value: k.computers.functionalityPct == null ? '—' : `${k.computers.functionalityPct}%`, sub: `${num(k.computers.working)} working · ${num(k.computers.notWorking)} not working`, icon: Activity, tone: 'blue', to: link('/reports', { r: 'computers' }) },
-    { label: 'Smart TV / IFP Installed', value: (k.devices['Smart TV']?.installed || 0) + (k.devices['Interactive Flat Panel']?.installed || 0), sub: `TV ${k.devices['Smart TV']?.installed || 0} · IFP ${k.devices['Interactive Flat Panel']?.installed || 0}`, icon: Tv, tone: 'violet', to: link('/reports', { r: 'devices' }) },
+    { label: 'Smart TV Installed', value: k.devices['Smart TV']?.installed || 0, sub: `${k.devices['Smart TV']?.working || 0} working · ${k.devices['Smart TV']?.notWorking || 0} not working`, icon: Tv, tone: 'violet', to: link('/reports', { r: 'devices', deviceCategory: 'Smart TV' }) },
+    { label: 'Interactive Flat Panels', value: k.devices['Interactive Flat Panel']?.installed || 0, sub: `${k.devices['Interactive Flat Panel']?.working || 0} working · ${k.devices['Interactive Flat Panel']?.notWorking || 0} not working`, icon: MonitorCheck, tone: 'blue', to: link('/reports', { r: 'devices', deviceCategory: 'Interactive Flat Panel' }) },
+    { label: 'Projectors Installed', value: k.devices.Projector?.installed || 0, sub: `${k.devices.Projector?.working || 0} working · ${k.devices.Projector?.notWorking || 0} not working`, icon: Tv, tone: 'sky', to: link('/reports', { r: 'devices', deviceCategory: 'Projector' }) },
     { label: 'Internet Connected Schools', value: k.internetConnected, icon: Wifi, tone: 'green', to: link('/reports', { r: 'internet' }) },
     { label: 'Schools with ICT Instructor', value: k.ictInstructor, icon: UserCheck, tone: 'indigo', to: link('/reports', { r: 'staff', staff: 'ICT Instructor Samagra Shiksha' }) },
     { label: 'Schools with Computer Teacher', value: k.computerTeacher, icon: Users, tone: 'violet', to: link('/reports', { r: 'staff', staff: 'Computer Teacher' }) },
@@ -108,7 +110,7 @@ export default function IctDashboard() {
             }} options={{ indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } } } }} />
           </section>
           <section className="card">
-            <h3>Smart TV / IFP / Projector</h3>
+            <h3>Smart TV / IFP / Projector status</h3>
             {devCats.length === 0 ? <p className="empty">No devices reported</p> : (
               <ChartBox type="bar" label="Devices by status" data={{
                 labels: devCats,

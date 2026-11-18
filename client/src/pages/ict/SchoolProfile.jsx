@@ -93,13 +93,13 @@ export default function SchoolProfile() {
               </div>
               <p className="muted small">Desktop {num(c.desktop)} · Laptop {num(c.laptop)} · Functionality {c.total ? `${Math.round((c.working / c.total) * 1000) / 10}%` : '—'} · verified {dmy(c.verificationDate)}</p>
             </section>
-            <section className="card">
-              <h3>Smart TV / IFP / Projector</h3>
-              {a.devices.length === 0 ? <p className="empty">None reported</p> : (
-                <div className="table-wrap"><table className="table"><thead><tr><th>Category</th><th className="right">Installed</th><th className="right">Working</th><th className="right">Not working</th><th className="right">Repair</th><th className="right">Pending</th><th>Make / Model</th></tr></thead>
-                  <tbody>{a.devices.map((x) => <tr key={x.category}><td><b>{x.category}</b></td><td className="right">{num(x.totalInstalled)}</td><td className="right">{num(x.working)}</td><td className="right">{num(x.notWorking)}</td><td className="right">{num(x.underRepair)}</td><td className="right">{num(x.installationPending)}</td><td>{[x.make, x.model].filter(Boolean).join(' ') || '—'}</td></tr>)}</tbody></table></div>
-              )}
-            </section>
+            {['Smart TV', 'Interactive Flat Panel', 'Projector'].map((category) => {
+              const rows = a.devices.filter((x) => x.category === category);
+              return <section className="card" key={category}><h3>{category}</h3>{rows.length === 0 ? <p className="empty">None reported</p> : (
+                <div className="table-wrap"><table className="table"><thead><tr><th className="right">Installed</th><th className="right">Working</th><th className="right">Not working</th><th className="right">Repair</th><th className="right">Pending</th><th>Make / Model</th></tr></thead>
+                  <tbody>{rows.map((x, i) => <tr key={i}><td className="right">{num(x.totalInstalled)}</td><td className="right">{num(x.working)}</td><td className="right">{num(x.notWorking)}</td><td className="right">{num(x.underRepair)}</td><td className="right">{num(x.installationPending)}</td><td>{[x.make, x.model].filter(Boolean).join(' ') || '—'}</td></tr>)}</tbody></table></div>
+              )}</section>;
+            })}
             <section className="card">
               <h3>Internet</h3>
               <p>Internet: <b>{dv.internetConnected ? 'Connected' : a.internet.available === 'Yes' ? 'Available (not working)' : 'Not available'}</b> · Wi-Fi: {a.internet.wifi || '—'} · verified {dmy(a.internet.verifiedDate)}</p>
