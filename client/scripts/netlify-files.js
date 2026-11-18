@@ -2,7 +2,7 @@
 // The CSP allows API calls only to VITE_API_URL (the Render backend).
 import { writeFileSync, existsSync, copyFileSync } from 'node:fs';
 
-const api = (process.env.VITE_API_URL || '').replace(/\/$/, '');
+const api = (process.env.VITE_API_URL || 'https://dnh-lab-complaints-api.onrender.com').replace(/\/$/, '');
 if (!api) { console.error('VITE_API_URL is required for a Netlify build'); process.exit(1); }
 
 // Netlify skips dot-folders in zip deploys, so serve Android's Digital Asset Links file via a rewrite.
