@@ -17,14 +17,22 @@ export default function IctDashboard() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || '']));
+  const view = params.get('view') || 'lab';
   const qs = params.toString();
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = () => { setError(''); api.get(`/reports/dashboard?${qs}`).then((r) => setD(r.data)).catch((e) => setError(errMsg(e))); };
+  const load = () => {
+    setError('');
+    const q = new URLSearchParams(params);
+    if (view === 'smart-tv') q.set('deviceCategory', 'Smart TV');
+    else if (view === 'lab') q.delete('deviceCategory');
+    api.get(`/reports/dashboard?${q}`).then((r) => setD(r.data)).catch((e) => setError(errMsg(e)));
+  };
   useEffect(load, [qs]); // eslint-disable-line
   const setFilters = (f) => setParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
+  const setView = (next) => { const nextParams = new URLSearchParams(params); nextParams.set('view', next); if (next === 'smart-tv') nextParams.set('deviceCategory', 'Smart TV'); else nextParams.delete('deviceCategory'); setParams(nextParams); };
 
   if (error) return <LoadError message={error} onRetry={load} />;
   if (!d || !meta) return <div className="page-loading">Loading dashboard…</div>;
@@ -48,7 +56,7 @@ export default function IctDashboard() {
     { label: 'Not Verified in 6 Months', value: k.freshness.notVerified6, icon: CalendarClock, tone: 'red', to: link('/reports', { r: 'not-verified' }) },
   ];
 
-  const devCats = meta.enums.deviceCategory.filter((c) => k.devices[c]?.installed || k.devices[c]?.pending);
+  const devCats = meta.enums.deviceCategory.filter((c) => (view === 'smart-tv' ? c === 'Smart TV' : view === 'other' ? c !== 'Smart TV' : false) && (k.devices[c]?.installed || k.devices[c]?.pending));
   const inetTypes = Object.entries(k.internetByType).sort((a, b) => b[1] - a[1]);
   const exportAll = async () => {
     setBusy(true);
@@ -60,13 +68,18 @@ export default function IctDashboard() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>ICT Lab Dashboard</h1>
+          <h1>{view === 'smart-tv' ? 'Smart TV Dashboard' : view === 'other' ? 'Other Devices Dashboard' : 'Lab Dashboard'}</h1>
           <p className="muted">Academic year {d.filters.year} · figures from <b>approved</b> school submissions only</p>
         </div>
         <button className="btn btn-success" onClick={exportAll} disabled={busy}><Download size={18} /> {busy ? 'Preparing…' : 'Export Excel'}</button>
       </div>
 
-      <IctFilters value={filters} onChange={setFilters} />
+      <div className="dashboard-tabs card">
+        <button className={`chip ${view === 'lab' ? 'active' : ''}`} onClick={() => setView('lab')}>Lab Dashboard</button>
+        <button className={`chip ${view === 'smart-tv' ? 'active' : ''}`} onClick={() => setView('smart-tv')}>Smart TV Dashboard</button>
+        <button className={`chip ${view === 'other' ? 'active' : ''}`} onClick={() => setView('other')}>Other Dashboard</button>
+      </div>
+      <IctFilters value={filters} onChange={setFilters} fields={view === 'lab' ? ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'staff'] : ['year', 'district', 'block', 'category', 'schoolStatus', 'deviceCategory']} />
 
       <div className="freshness card">
         <div><span className="muted">Data coverage</span><b>{k.reported} of {k.schools} schools approved ({k.freshness.approvedPct}%)</b>
@@ -80,7 +93,7 @@ export default function IctDashboard() {
       </div>
 
       <div className="stat-grid">
-        {cards.map(({ label, value, sub, icon: Icon, tone, to }) => (
+        {cards.filter((card) => view === 'lab' ? !['Smart TV Installed', 'Interactive Flat Panels', 'Projectors Installed'].includes(card.label) : view === 'smart-tv' ? card.label === 'Smart TV Installed' : ['Interactive Flat Panels', 'Projectors Installed'].includes(card.label)).map(({ label, value, sub, icon: Icon, tone, to }) => (
           <Link key={label} to={to} className={`stat stat-${tone}`}>
             <div className="stat-icon"><Icon size={24} /></div>
             <div><div className="stat-label">{label}</div><div className="stat-value">{typeof value === 'number' ? num(value) : value}</div>{sub && <div className="stat-sub">{sub}</div>}</div>
@@ -95,22 +108,22 @@ export default function IctDashboard() {
         </section>
       ) : (
         <div className="grid-2">
-          <section className="card">
+          {view === 'lab' && <section className="card">
             <h3>Computer Status</h3>
             <ChartBox type="doughnut" label="Computer status" data={{
               labels: ['Working', 'Not Working', 'Under Repair', 'Unused / Stored'],
               datasets: [{ data: [k.computers.working, k.computers.notWorking, k.computers.underRepair, k.computers.unused], backgroundColor: [PALETTE.green, PALETTE.red, PALETTE.amber, PALETTE.gray] }],
             }} options={{ plugins: { legend: { position: 'bottom' } }, cutout: '62%' }} />
-          </section>
-          <section className="card">
+          </section>}
+          {view === 'lab' && <section className="card">
             <h3>ICT Lab Status</h3>
             <ChartBox type="bar" label="ICT lab status" data={{
               labels: meta.enums.labStatus,
               datasets: [{ label: 'Schools', data: meta.enums.labStatus.map((s) => k.labStatus[s]), backgroundColor: [PALETTE.green, PALETTE.teal, PALETTE.red, PALETTE.amber, PALETTE.gray], borderRadius: 6 }],
             }} options={{ indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } } } }} />
-          </section>
-          <section className="card">
-            <h3>Smart TV / IFP / Projector status</h3>
+          </section>}
+          {view !== 'lab' && <section className="card">
+            <h3>{view === 'smart-tv' ? 'Smart TV status' : 'Other device status'}</h3>
             {devCats.length === 0 ? <p className="empty">No devices reported</p> : (
               <ChartBox type="bar" label="Devices by status" data={{
                 labels: devCats,
@@ -122,15 +135,15 @@ export default function IctDashboard() {
                 ],
               }} options={{ plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } } }} />
             )}
-          </section>
-          <section className="card">
+          </section>}
+          {view === 'lab' && <section className="card">
             <h3>Schools by Internet Type</h3>
             <ChartBox type="bar" label="Internet types" data={{
               labels: inetTypes.map(([t]) => t),
               datasets: [{ label: 'Schools', data: inetTypes.map(([, v]) => v), backgroundColor: inetTypes.map(([t]) => (t === 'No Connection' ? PALETTE.red : PALETTE.sky)), borderRadius: 6 }],
             }} options={{ indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } } } }} />
             <p className="muted small">A school with several connection types is counted under each type.</p>
-          </section>
+          </section>}
         </div>
       )}
 
