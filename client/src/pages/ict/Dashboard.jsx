@@ -10,7 +10,7 @@ import { useMeta } from '../../ict/meta';
 import { IctFilters, ChartBox, PALETTE, num, SubBadge } from '../../ict/ui';
 import { fmtDateTime } from '../../components/format';
 
-const KEYS = ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'deviceCategory', 'staff'];
+const KEYS = ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'deviceCategory', 'deviceBrand', 'staff'];
 
 export default function IctDashboard() {
   const meta = useMeta();
@@ -32,7 +32,7 @@ export default function IctDashboard() {
   };
   useEffect(load, [qs]); // eslint-disable-line
   const setFilters = (f) => setParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
-  const setView = (next) => { const nextParams = new URLSearchParams(params); nextParams.set('view', next); if (next === 'smart-tv') nextParams.set('deviceCategory', 'Smart TV'); else nextParams.delete('deviceCategory'); setParams(nextParams); };
+  const setView = (next) => { const nextParams = new URLSearchParams(params); nextParams.set('view', next); if (next === 'smart-tv') { nextParams.set('deviceCategory', 'Smart TV'); } else { nextParams.delete('deviceCategory'); nextParams.delete('deviceBrand'); } setParams(nextParams); };
 
   if (error) return <LoadError message={error} onRetry={load} />;
   if (!d || !meta) return <div className="page-loading">Loading dashboard…</div>;
@@ -79,7 +79,7 @@ export default function IctDashboard() {
         <button className={`chip ${view === 'smart-tv' ? 'active' : ''}`} onClick={() => setView('smart-tv')}>Smart TV Dashboard</button>
         <button className={`chip ${view === 'other' ? 'active' : ''}`} onClick={() => setView('other')}>Other Dashboard</button>
       </div>
-      <IctFilters value={filters} onChange={setFilters} fields={view === 'lab' ? ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'staff'] : ['year', 'district', 'block', 'category', 'schoolStatus', 'deviceCategory']} />
+      <IctFilters value={filters} onChange={setFilters} fields={view === 'lab' ? ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'staff'] : view === 'smart-tv' ? ['year', 'district', 'block', 'category', 'schoolStatus', 'deviceBrand'] : ['year', 'district', 'block', 'category', 'schoolStatus', 'deviceCategory']} />
 
       <div className="freshness card">
         <div><span className="muted">Data coverage</span><b>{k.reported} of {k.schools} schools approved ({k.freshness.approvedPct}%)</b>

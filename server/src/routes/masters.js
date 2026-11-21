@@ -11,13 +11,15 @@ const { audit } = require('../ict/audit');
 
 // Everything the forms need to render dropdowns, in one call
 router.get('/meta', asyncH(async (req, res) => {
-  const [blocks, academicYear, years] = await Promise.all([
+  const [blocks, academicYear, years, submissions] = await Promise.all([
     Block.find({ isActive: true }).sort({ district: 1, name: 1 }).select('district name').lean(),
     Setting.academicYear(),
     Submission.distinct('academicYear'),
+    Submission.find({}).select('data approved').lean(),
   ]);
   const all = [...new Set([academicYear, ...years])].sort().reverse();
-  res.json({ enums: ENUMS, blocks, academicYear, years: all });
+  const deviceBrands = [...new Set(submissions.flatMap((s) => [s.data, s.approved].flatMap((d) => (d?.devices || []).filter((x) => x.category === 'Smart TV').map((x) => String(x.make || '').trim()).filter(Boolean))))].sort();
+  res.json({ enums: ENUMS, blocks, academicYear, years: all, deviceBrands });
 }));
 
 router.get('/blocks', allow('admin'), asyncH(async (req, res) => {

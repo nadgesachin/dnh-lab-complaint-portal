@@ -9,7 +9,7 @@ const { ENUMS, INTERNET_CONNECTED, STAFF_ACTIVE, derive, sanitize } = require('.
 const { schoolScope } = require('./scope');
 const { str } = require('../utils');
 
-const FILTER_KEYS = ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'deviceCategory', 'staff'];
+const FILTER_KEYS = ['year', 'district', 'block', 'category', 'schoolStatus', 'labStatus', 'internetType', 'deviceCategory', 'deviceBrand', 'staff'];
 
 function readFilters(q) {
   const f = {};
@@ -38,12 +38,13 @@ async function dataset(user, filters) {
     return { school, status: sub?.status || 'Not Started', data, derived: data ? derive(data) : null, sub };
   });
   // Data-based filters only make sense for schools with approved data
-  const dataFilter = f.labStatus || f.internetType || f.staff || f.deviceCategory;
+  const dataFilter = f.labStatus || f.internetType || f.staff || f.deviceCategory || f.deviceBrand;
   if (dataFilter) rows = rows.filter((r) => r.data);
   if (f.labStatus) rows = rows.filter((r) => (f.labStatus === 'No Lab' ? r.data.lab.available === 'No' : r.data.lab.status === f.labStatus));
   if (f.internetType) rows = rows.filter((r) => (f.internetType === 'No Connection'
     ? r.data.internet.available !== 'Yes' : r.data.internet.connections.some((c) => c.type === f.internetType)));
   if (f.deviceCategory) rows = rows.filter((r) => r.data.devices.some((d) => d.category === f.deviceCategory && (d.totalInstalled || d.installationPending)));
+  if (f.deviceBrand) rows = rows.filter((r) => r.data.devices.some((d) => d.category === 'Smart TV' && String(d.make || '').trim() === f.deviceBrand && (d.totalInstalled || d.installationPending)));
   if (f.staff) rows = rows.filter((r) => {
     const { ictInstructorAvailable: i, computerTeacherAvailable: c } = r.derived;
     return /ICT Instructor Samagra Shiksha|Part Time Computer Instructor/i.test(f.staff) ? i === 'Yes' : /Computer Instructor Outsource|Computer Teacher/i.test(f.staff) ? c === 'Yes' : i === 'No' && c === 'No';

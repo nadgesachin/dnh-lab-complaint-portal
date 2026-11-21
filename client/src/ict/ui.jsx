@@ -45,6 +45,7 @@ export function IctFilters({ value, onChange, fields = ALL, children }) {
     labStatus: <Select key="labStatus" aria-label="ICT lab status" value={value.labStatus} onChange={(v) => set('labStatus', v)} options={[...e.labStatus, { value: 'No Lab', label: 'No ICT Lab' }]} placeholder="Any lab status" />,
     internetType: <Select key="internetType" aria-label="Internet type" value={value.internetType} onChange={(v) => set('internetType', v)} options={e.connectionType} placeholder="Any internet type" />,
     deviceCategory: <Select key="deviceCategory" aria-label="Device category" value={value.deviceCategory} onChange={(v) => set('deviceCategory', v)} options={e.deviceCategory} placeholder="All devices" />,
+    deviceBrand: <Select key="deviceBrand" aria-label="Smart TV brand" value={value.deviceBrand} onChange={(v) => set('deviceBrand', v)} options={meta.deviceBrands || []} placeholder="All Smart TV brands" />,
     staff: <Select key="staff" aria-label="Staff availability" value={value.staff} onChange={(v) => set('staff', v)}
       options={['ICT Instructor Samagra Shiksha', 'Computer Instructor Outsource', 'Part Time Computer Instructor', 'Computer Teacher']} placeholder="Any staff" />,
   };
