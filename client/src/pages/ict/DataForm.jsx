@@ -24,7 +24,7 @@ const SECTIONS = [
 const DECLARATION = 'I hereby certify that the information submitted for this school has been checked against the available physical records and/or physical verification carried out on the date mentioned. The details of ICT Lab, computers, Smart TV/Interactive Panels, internet connectivity and staff availability are true to the best of my knowledge. Any discrepancy or change will be reported to the concerned authority.';
 
 const blankDevice = (category) => ({ category, totalInstalled: '', working: '', notWorking: '', underRepair: '', installationPending: '', make: '', model: '',
-  installationYear: '', warrantyEnd: '', touchWorking: category === 'Interactive Flat Panel' ? '' : 'Not Applicable', opsWorking: category === 'Interactive Flat Panel' ? '' : 'Not Applicable', verificationDate: '', remarks: '' });
+  installationYear: '', warrantyEnd: '', touchWorking: category === 'Interactive Flat Panel' ? '' : 'Not Applicable', opsWorking: category === 'Interactive Flat Panel' ? '' : 'Not Applicable', remarks: '' });
 const blankConn = () => ({ type: '', typeOther: '', provider: '', providerOther: '', status: '', count: '1', speedMbps: '', remarks: '' });
 const blankStaff = () => ({ name: '', role: '', employmentStatus: '', engagementType: '', mobile: '', joiningDate: '', classes: [], weeklyPeriods: '', remarks: '' });
 
@@ -210,7 +210,7 @@ export default function DataForm() {
         <div className="alert alert-info"><Info size={16} /> Re-opened for correction. The dashboard keeps showing the last approved figures until this correction is approved.</div>
       )}
       {form.prefilledFrom && form.status === 'Not Started' && (
-        <div className="alert alert-info"><Info size={16} /> Pre-filled from the approved {form.prefilledFrom} data. Please check every section, update what changed and enter fresh verification dates.</div>
+        <div className="alert alert-info"><Info size={16} /> Pre-filled from the approved {form.prefilledFrom} data. Please check every section and update what changed.</div>
       )}
 
       <div className="section-nav">
@@ -322,7 +322,6 @@ export default function DataForm() {
                   <Sel k={`devices.${i}.touchWorking`} label="Touch function working" req options={E.yesNoNA} />
                   <Sel k={`devices.${i}.opsWorking`} label="OPS / Mini PC working" req options={E.yesNoNA} />
                 </>}
-                <DateF k={`devices.${i}.verificationDate`} label="Last verification date" req />
               </div>
               {d.totalInstalled !== '' && d.totalInstalled != null && <div className={`reconcile ${ok ? 'ok' : 'bad'}`}>{ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />} Working + Not working + Under repair = <b>{sum}</b> {ok ? '= Installed ✓' : `≠ Installed ${d.totalInstalled}`}</div>}
               {Object.entries(errMap).filter(([key]) => key.startsWith(`devices.${i}.`) && key.endsWith('category')).map(([key, m]) => <div key={key} className="field-err">{m[0]}</div>)}
