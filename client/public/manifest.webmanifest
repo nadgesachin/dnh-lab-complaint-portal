@@ -1,7 +1,7 @@
 {
-  "name": "DNH ICT Lab Management & Monitoring",
-  "short_name": "DNH ICT Lab",
-  "description": "Register and track computer lab complaints for DNH schools",
+  "name": "Sachin Infotech CCTV Quotation Studio",
+  "short_name": "CCTV Quotes",
+  "description": "Build, save and share CCTV installation quotations",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

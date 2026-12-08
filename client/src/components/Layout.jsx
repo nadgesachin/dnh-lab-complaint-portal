@@ -14,6 +14,7 @@ import { ROLE_LABEL } from '../ict/ui';
 
 // Sidebar items per role. `short` = label in the mobile bottom bar; `bottom` marks the (max 5) bottom-bar items.
 const I = {
+  quotes: { to: '/cctv', label: 'CCTV Quotations', short: 'Quotes', icon: FilePlus2 },
   dash: { to: '/dashboard', label: 'ICT Dashboard', short: 'Home', icon: LayoutDashboard },
   schools: { to: '/schools', label: 'Schools', short: 'Schools', icon: School },
   data: { to: '/data', label: 'Data Submissions', short: 'Data', icon: Database },
@@ -28,17 +29,18 @@ const I = {
 };
 const NAV = {
   admin: [
+    { title: 'Sales tools', items: [I.quotes] },
     { title: 'ICT Lab Monitoring', items: [I.dash, I.schools, I.data, I.insp, I.reports] },
     { title: 'Lab Complaints', items: [I.compOverview, I.complaints, I.components] },
     { title: 'Administration', items: [I.users, I.masters, I.audit] },
   ],
-  operator: [{ items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
-  viewer: [{ items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
-  auditor: [{ items: [I.dash, I.schools, I.data, I.insp, I.reports, I.audit] }],
+  operator: [{ title: 'Sales tools', items: [I.quotes] }, { items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
+  viewer: [{ title: 'Sales tools', items: [I.quotes] }, { items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
+  auditor: [{ title: 'Sales tools', items: [I.quotes] }, { items: [I.dash, I.schools, I.data, I.insp, I.reports, I.audit] }],
 };
 const BOTTOM = {
-  admin: [I.dash, I.data, I.insp, I.complaints, I.reports],
-  operator: [I.dash, I.schools, I.data, I.insp, I.reports],
+  admin: [I.quotes, I.dash, I.data, I.insp, I.reports],
+  operator: [I.quotes, I.dash, I.schools, I.data, I.reports],
   viewer: [I.dash, I.schools, I.data, I.insp, I.reports],
   auditor: [I.dash, I.data, I.insp, I.reports, I.audit],
 };
