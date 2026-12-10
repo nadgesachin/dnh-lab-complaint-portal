@@ -90,6 +90,7 @@ public final class MainActivity extends Activity {
         else { addCard("Schools with ICT Lab", "Loading…"); addCard("Total Computers", "Loading…"); addCard("Internet Connected Schools", "Loading…"); }
         scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         loadDashboard();
+        Button schools = new Button(this); schools.setText("Schools"); schools.setAllCaps(false); schools.setOnClickListener(v -> showSchools()); root.addView(schools, new LinearLayout.LayoutParams(-1, 54));
     }
     private void addCard(String label, String value) {
         TextView card = text(label + "\n" + value, 18, NAVY); card.setBackgroundColor(Color.WHITE);
@@ -125,5 +126,13 @@ public final class MainActivity extends Activity {
             else if (s.startsWith("Interactive Flat Panels")) { JSONObject d = k.optJSONObject("devices"); JSONObject x = d == null ? null : d.optJSONObject("Interactive Flat Panel"); t.setText("Interactive Flat Panels\n" + (x == null ? 0 : x.optInt("installed", 0))); }
             else if (s.startsWith("Projectors Installed")) { JSONObject d = k.optJSONObject("devices"); JSONObject x = d == null ? null : d.optJSONObject("Projector"); t.setText("Projectors Installed\n" + (x == null ? 0 : x.optInt("installed", 0))); }
         }
+    }
+
+    private void showSchools() {
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(244,247,252));
+        TextView head = text("Schools", 26, Color.WHITE); head.setBackgroundColor(NAVY); root.addView(head, new LinearLayout.LayoutParams(-1, 78));
+        ScrollView scroll = new ScrollView(this); LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(16, 12, 16, 20); list.addView(text("Loading schools…", 16, Color.DKGRAY)); scroll.addView(list); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        Button back = new Button(this); back.setText("Back to Dashboard"); back.setAllCaps(false); back.setOnClickListener(v -> showDashboard()); root.addView(back, new LinearLayout.LayoutParams(-1, 54)); setContentView(root);
+        new Thread(() -> { try { HttpURLConnection c = (HttpURLConnection) new URL(API + "/schools").openConnection(); c.setRequestProperty("Authorization", "Bearer " + getPreferences(0).getString("token", "")); java.io.InputStream in = c.getInputStream(); java.util.Scanner scan = new java.util.Scanner(in).useDelimiter("\\A"); String raw = scan.hasNext() ? scan.next() : "{}"; scan.close(); JSONObject data = new JSONObject(raw); org.json.JSONArray rows = data.optJSONArray("rows"); runOnUiThread(() -> { list.removeAllViews(); if (rows == null || rows.length() == 0) list.addView(text("No schools found", 16, Color.DKGRAY)); else for (int i = 0; i < rows.length(); i++) { JSONObject s = rows.optJSONObject(i); list.addView(text(s.optString("name", "School") + "\n" + s.optString("district", "") + " · " + s.optString("block", "") + "\n" + s.optString("udiseCode", ""), 16, NAVY)); } }); } catch (Exception e) { runOnUiThread(() -> { list.removeAllViews(); list.addView(text("Unable to load schools: " + e.getMessage(), 15, Color.rgb(180,30,30))); }); } }).start();
     }
 }
