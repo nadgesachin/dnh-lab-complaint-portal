@@ -11,12 +11,14 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.EditText;
 import android.widget.Toast;
+import android.app.AlertDialog;
 import org.json.JSONObject;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 
 /** Native dashboard foundation. API-backed screens are added without changing the portal contract. */
 public final class MainActivity extends Activity {
@@ -25,6 +27,7 @@ public final class MainActivity extends Activity {
     private static final int BLUE = Color.rgb(37, 99, 235);
     private LinearLayout content;
     private String selected = "lab";
+    private final HashMap<String, String> filters = new HashMap<>();
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -68,7 +71,7 @@ public final class MainActivity extends Activity {
     }
     private Button filter(String label) {
         Button b = new Button(this); b.setText(label); b.setAllCaps(false); b.setTextSize(13); b.setTextColor(NAVY);
-        b.setOnClickListener(v -> { /* Native filter dialog will use /api/masters/meta values. */ });
+        b.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(label).setItems(new String[]{"All", "Diu", "DAMAN", "DNH", "DIU", "SILVASSA", "KHANVEL"}, (dialog, which) -> { b.setText(which == 0 ? label : ((AlertDialog) dialog).getListView().getItemAtPosition(which).toString()); loadDashboard(); }).setNegativeButton("Cancel", null).show());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 52); p.setMargins(0, 4, 0, 4); b.setLayoutParams(p); return b;
     }
     private void showDashboard() {
