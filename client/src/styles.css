@@ -367,6 +367,8 @@ body.no-scroll { overflow: hidden; }
    Phone (≤ 700px)
    ===================================================================== */
 @media (max-width: 700px) {
+  .dashboard-tabs { gap: 8px; padding: 12px; }
+  .dashboard-tabs .chip { flex: 1 1 100%; justify-content: center; min-height: 42px; }
   body { font-size: 15px; }
   h1 { font-size: 1.3rem; }
   /* 16px inputs stop iOS from zooming in on focus */
@@ -507,6 +509,8 @@ body.no-scroll { overflow: hidden; }
 .ict-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; }
 .ict-filters select, .ict-filters .search { min-width: 150px; flex: 1 1 150px; max-width: 240px; }
 .ict-filters .search { max-width: 320px; flex-basis: 220px; }
+.dashboard-tabs { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; }
+.dashboard-tabs .chip { margin: 0; }
 .stat-sub { font-size: .75rem; color: var(--muted); margin-top: 2px; }
 .freshness { display: grid; grid-template-columns: 1.2fr .8fr 2fr; gap: 18px; align-items: center; padding: 14px 18px; }
 .freshness > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

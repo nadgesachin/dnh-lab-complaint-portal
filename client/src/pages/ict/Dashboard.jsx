@@ -31,7 +31,14 @@ export default function IctDashboard() {
     api.get(`/reports/dashboard?${q}`).then((r) => setD(r.data)).catch((e) => setError(errMsg(e)));
   };
   useEffect(load, [qs]); // eslint-disable-line
-  const setFilters = (f) => setParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
+  // Preserve the selected dashboard while filters are changed or cleared.
+  const setFilters = (f) => {
+    const next = new URLSearchParams();
+    if (view !== 'lab') next.set('view', view);
+    for (const [key, value] of Object.entries(f)) if (value) next.set(key, value);
+    if (view === 'smart-tv') next.set('deviceCategory', 'Smart TV');
+    setParams(next);
+  };
   const setView = (next) => { const nextParams = new URLSearchParams(params); nextParams.set('view', next); if (next === 'smart-tv') { nextParams.set('deviceCategory', 'Smart TV'); } else { nextParams.delete('deviceCategory'); nextParams.delete('deviceBrand'); } setParams(nextParams); };
 
   if (error) return <LoadError message={error} onRetry={load} />;
