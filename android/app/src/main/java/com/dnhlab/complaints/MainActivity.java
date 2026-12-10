@@ -9,9 +9,17 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.widget.Toast;
+import org.json.JSONObject;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 /** Native dashboard foundation. API-backed screens are added without changing the portal contract. */
 public final class MainActivity extends Activity {
+    private static final String API = "https://dnh-lab-complaints-api.onrender.com/api";
     private static final int NAVY = Color.rgb(18, 59, 120);
     private static final int BLUE = Color.rgb(37, 99, 235);
     private LinearLayout content;
@@ -19,7 +27,31 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        showDashboard();
+        if (getPreferences(0).getString("token", "").isEmpty()) showLogin(); else showDashboard();
+    }
+
+    private void showLogin() {
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER_HORIZONTAL); root.setPadding(28, 70, 28, 24); root.setBackgroundColor(Color.rgb(244,247,252));
+        TextView title = text("Samagra Shiksha · DNH", 26, NAVY); title.setGravity(Gravity.CENTER); root.addView(title);
+        TextView sub = text("ICT Lab Management & Monitoring", 15, Color.DKGRAY); sub.setGravity(Gravity.CENTER); root.addView(sub);
+        EditText username = new EditText(this); username.setHint("Username"); username.setSingleLine(); root.addView(username, new LinearLayout.LayoutParams(-1, 58));
+        EditText password = new EditText(this); password.setHint("Password"); password.setSingleLine(); password.setInputType(0x81); root.addView(password, new LinearLayout.LayoutParams(-1, 58));
+        Button login = new Button(this); login.setText("Login"); login.setAllCaps(false); login.setTextColor(Color.WHITE); login.setBackgroundColor(NAVY); root.addView(login, new LinearLayout.LayoutParams(-1, 58));
+        TextView status = text("", 13, Color.rgb(180, 30, 30)); status.setGravity(Gravity.CENTER); root.addView(status);
+        login.setOnClickListener(v -> {
+            login.setEnabled(false); status.setText("Signing in…");
+            new Thread(() -> {
+                try {
+                    JSONObject body = new JSONObject().put("username", username.getText().toString().trim()).put("password", password.getText().toString());
+                    HttpURLConnection c = (HttpURLConnection) new URL(API + "/auth/login").openConnection(); c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json");
+                    try (OutputStream out = c.getOutputStream()) { out.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+                    int code = c.getResponseCode(); java.io.InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream(); java.util.Scanner scanner = new java.util.Scanner(in).useDelimiter("\\A"); String response = scanner.hasNext() ? scanner.next() : "{}"; scanner.close();
+                    JSONObject result = new JSONObject(response); if (code >= 400) throw new Exception(result.optString("message", "Login failed"));
+                    getPreferences(0).edit().putString("token", result.getString("token")).apply(); runOnUiThread(this::showDashboard);
+                } catch (Exception e) { runOnUiThread(() -> { login.setEnabled(true); status.setText(e.getMessage()); }); }
+            }).start();
+        });
+        setContentView(root);
     }
 
     private TextView text(String value, float size, int color) {
