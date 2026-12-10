@@ -15,6 +15,7 @@ import org.json.JSONObject;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /** Native dashboard foundation. API-backed screens are added without changing the portal contract. */
@@ -80,14 +81,46 @@ public final class MainActivity extends Activity {
         content.addView(text(selected.equals("smart-tv") ? "Smart TV Dashboard" : selected.equals("other") ? "Other Dashboard" : "Lab Dashboard", 26, Color.rgb(25,35,55)));
         content.addView(filter("Academic year")); content.addView(filter("All districts")); content.addView(filter("All blocks")); content.addView(filter(selected.equals("smart-tv") ? "All Smart TV brands" : selected.equals("other") ? "All devices" : "Any lab status"));
         content.addView(text("Approved school submissions", 16, Color.DKGRAY));
-        addCard("Total Active Schools", "—");
-        if (selected.equals("smart-tv")) addCard("Smart TV Installed", "—");
-        else if (selected.equals("other")) { addCard("Interactive Flat Panels", "—"); addCard("Projectors Installed", "—"); }
-        else { addCard("Schools with ICT Lab", "—"); addCard("Total Computers", "—"); addCard("Internet Connected Schools", "—"); }
+        addCard("Total Active Schools", "Loading…");
+        if (selected.equals("smart-tv")) addCard("Smart TV Installed", "Loading…");
+        else if (selected.equals("other")) { addCard("Interactive Flat Panels", "Loading…"); addCard("Projectors Installed", "Loading…"); }
+        else { addCard("Schools with ICT Lab", "Loading…"); addCard("Total Computers", "Loading…"); addCard("Internet Connected Schools", "Loading…"); }
         scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
+        loadDashboard();
     }
     private void addCard(String label, String value) {
         TextView card = text(label + "\n" + value, 18, NAVY); card.setBackgroundColor(Color.WHITE);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 100); p.setMargins(0, 6, 0, 6); content.addView(card, p);
+    }
+
+    private void loadDashboard() {
+        new Thread(() -> {
+            try {
+                String query = selected.equals("smart-tv") ? "?deviceCategory=" + URLEncoder.encode("Smart TV", "UTF-8") : "";
+                HttpURLConnection c = (HttpURLConnection) new URL(API + "/reports/dashboard" + query).openConnection();
+                c.setRequestProperty("Authorization", "Bearer " + getPreferences(0).getString("token", ""));
+                c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                java.io.InputStream in = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
+                java.util.Scanner scanner = new java.util.Scanner(in).useDelimiter("\\A"); String raw = scanner.hasNext() ? scanner.next() : "{}"; scanner.close();
+                JSONObject root = new JSONObject(raw); JSONObject k = root.optJSONObject("kpis");
+                if (k == null) return;
+                runOnUiThread(() -> updateCards(k));
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    private void updateCards(JSONObject k) {
+        int school = k.optInt("schools", 0);
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View v = content.getChildAt(i); if (!(v instanceof TextView)) continue;
+            TextView t = (TextView) v; String s = t.getText().toString();
+            if (s.startsWith("Total Active Schools")) t.setText("Total Active Schools\n" + school);
+            else if (s.startsWith("Schools with ICT Lab")) t.setText("Schools with ICT Lab\n" + k.optInt("withLab", 0));
+            else if (s.startsWith("Total Computers")) { JSONObject c = k.optJSONObject("computers"); t.setText("Total Computers\n" + (c == null ? 0 : c.optInt("total", 0))); }
+            else if (s.startsWith("Internet Connected Schools")) t.setText("Internet Connected Schools\n" + k.optInt("internetConnected", 0));
+            else if (s.startsWith("Smart TV Installed")) { JSONObject d = k.optJSONObject("devices"); JSONObject tv = d == null ? null : d.optJSONObject("Smart TV"); t.setText("Smart TV Installed\n" + (tv == null ? 0 : tv.optInt("installed", 0))); }
+            else if (s.startsWith("Interactive Flat Panels")) { JSONObject d = k.optJSONObject("devices"); JSONObject x = d == null ? null : d.optJSONObject("Interactive Flat Panel"); t.setText("Interactive Flat Panels\n" + (x == null ? 0 : x.optInt("installed", 0))); }
+            else if (s.startsWith("Projectors Installed")) { JSONObject d = k.optJSONObject("devices"); JSONObject x = d == null ? null : d.optJSONObject("Projector"); t.setText("Projectors Installed\n" + (x == null ? 0 : x.optInt("installed", 0))); }
+        }
     }
 }
