@@ -25,6 +25,7 @@
         <activity android:name=".SubmissionsActivity" />
         <activity android:name=".DataFormActivity" />
         <activity android:name=".SchoolProfileActivity" />
+        <activity android:name=".InspectionsActivity" />
     </application>
 
 </manifest>
