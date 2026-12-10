@@ -1,0 +1,1 @@
+package com.dnhlab.complaints; public final class SubmissionsActivity extends SimpleApiActivity { protected String path(){return "/submissions";} protected String title(){return "Data Submissions";} }

@@ -18,6 +18,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".LoginActivity" />
+        <activity android:name=".DashboardActivity" />
+        <activity android:name=".SchoolsActivity" />
+        <activity android:name=".ReportsActivity" />
+        <activity android:name=".SubmissionsActivity" />
+        <activity android:name=".DataFormActivity" />
     </application>
 
 </manifest>
