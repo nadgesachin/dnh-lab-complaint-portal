@@ -1,0 +1,6 @@
+package com.dnhlab.complaints;
+import android.app.Activity; import android.os.Bundle; import android.widget.*; import org.json.JSONObject; import java.util.Scanner;
+public final class SchoolProfileActivity extends Activity {
+ public void onCreate(Bundle b){super.onCreate(b);LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);EditText id=new EditText(this);id.setHint("School ID");l.addView(id);Button load=new Button(this);load.setText("Load School Profile");l.addView(load);TextView out=new TextView(this);out.setTextSize(16);l.addView(out);setContentView(l);load.setOnClickListener(v->new Thread(()->{try{Scanner s=new Scanner(ApiClient.open(this,"/schools/"+id.getText().toString().trim()).getInputStream()).useDelimiter("\\A");String raw=s.hasNext()?s.next():"{}";runOnUiThread(()->out.setText(format(raw)));}catch(Exception e){runOnUiThread(()->out.setText("Unable to load profile"));}}).start());}
+ private String format(String raw){try{JSONObject x=new JSONObject(raw);return "School: "+x.optString("name")+"\nDistrict: "+x.optString("district")+"\nBlock: "+x.optString("block")+"\nUDISE: "+x.optString("udiseCode")+"\nStatus: "+x.optString("status")+"\n\nApproved data:\n"+x.optString("approved", "Not available");}catch(Exception e){return raw;}}
+}
