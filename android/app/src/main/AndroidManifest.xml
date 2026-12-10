@@ -30,6 +30,7 @@
         <activity android:name=".UsersActivity" />
         <activity android:name=".AuditActivity" />
         <activity android:name=".ChangePasswordActivity" />
+        <activity android:name=".MastersActivity" />
         <activity android:name=".FileTransferActivity" />
         <activity android:name=".DeepLinkActivity" android:exported="true">
             <intent-filter android:autoVerify="true">
