@@ -1,0 +1,3 @@
+package com.dnhlab.complaints;
+import android.app.Activity; import android.os.Bundle; import android.widget.*; import java.util.Scanner;
+public final class UsersActivity extends Activity { public void onCreate(Bundle b){super.onCreate(b);TextView t=new TextView(this);t.setTextSize(17);t.setText("Users & Roles\nLoading…");setContentView(t);new Thread(()->{try{Scanner s=new Scanner(ApiClient.open(this,"/users").getInputStream()).useDelimiter("\\A");String x=s.hasNext()?s.next():"{}";runOnUiThread(()->t.setText("Users & Roles\n"+x));}catch(Exception e){runOnUiThread(()->t.setText("Unable to load users"));}}).start();}}
