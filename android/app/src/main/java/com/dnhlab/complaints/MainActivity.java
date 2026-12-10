@@ -69,9 +69,9 @@ public final class MainActivity extends Activity {
         b.setOnClickListener(v -> { selected = value; showDashboard(); });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, 58, 1); p.setMargins(6, 6, 6, 6); b.setLayoutParams(p); return b;
     }
-    private Button filter(String label) {
+    private Button filter(String label, String key, String[] options) {
         Button b = new Button(this); b.setText(label); b.setAllCaps(false); b.setTextSize(13); b.setTextColor(NAVY);
-        b.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(label).setItems(new String[]{"All", "Diu", "DAMAN", "DNH", "DIU", "SILVASSA", "KHANVEL"}, (dialog, which) -> { b.setText(which == 0 ? label : ((AlertDialog) dialog).getListView().getItemAtPosition(which).toString()); loadDashboard(); }).setNegativeButton("Cancel", null).show());
+        b.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(label).setItems(options, (dialog, which) -> { String value = options[which]; if (value.equals("All")) { filters.remove(key); b.setText(label); } else { filters.put(key, value); b.setText(value); } loadDashboard(); }).setNegativeButton("Cancel", null).show());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 52); p.setMargins(0, 4, 0, 4); b.setLayoutParams(p); return b;
     }
     private void showDashboard() {
@@ -82,7 +82,7 @@ public final class MainActivity extends Activity {
         tabs.addView(tab("Lab Dashboard", "lab")); tabs.addView(tab("Smart TV Dashboard", "smart-tv")); tabs.addView(tab("Other Dashboard", "other")); root.addView(tabs);
         ScrollView scroll = new ScrollView(this); content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(16, 12, 16, 24);
         content.addView(text(selected.equals("smart-tv") ? "Smart TV Dashboard" : selected.equals("other") ? "Other Dashboard" : "Lab Dashboard", 26, Color.rgb(25,35,55)));
-        content.addView(filter("Academic year")); content.addView(filter("All districts")); content.addView(filter("All blocks")); content.addView(filter(selected.equals("smart-tv") ? "All Smart TV brands" : selected.equals("other") ? "All devices" : "Any lab status"));
+        content.addView(filter("Academic year", "year", new String[]{"All", "2026-27"})); content.addView(filter("All districts", "district", new String[]{"All", "Diu", "DAMAN", "DNH"})); content.addView(filter("All blocks", "block", new String[]{"All", "DIU", "DAMAN", "SILVASSA", "KHANVEL"})); content.addView(filter(selected.equals("smart-tv") ? "All Smart TV brands" : selected.equals("other") ? "All devices" : "Any lab status", selected.equals("smart-tv") ? "deviceBrand" : selected.equals("other") ? "deviceCategory" : "labStatus", selected.equals("smart-tv") ? new String[]{"All"} : selected.equals("other") ? new String[]{"All", "Interactive Flat Panel", "Projector"} : new String[]{"All", "Functional", "Establishment in Progress", "NA", "No Lab"}));
         content.addView(text("Approved school submissions", 16, Color.DKGRAY));
         addCard("Total Active Schools", "Loading…");
         if (selected.equals("smart-tv")) addCard("Smart TV Installed", "Loading…");
@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
     private void loadDashboard() {
         new Thread(() -> {
             try {
-                String query = selected.equals("smart-tv") ? "?deviceCategory=" + URLEncoder.encode("Smart TV", "UTF-8") : "";
+                StringBuilder query = new StringBuilder("?"); if (selected.equals("smart-tv")) query.append("deviceCategory=Smart%20TV&"); for (java.util.Map.Entry<String, String> entry : filters.entrySet()) query.append(URLEncoder.encode(entry.getKey(), "UTF-8")).append('=').append(URLEncoder.encode(entry.getValue(), "UTF-8")).append('&');
                 HttpURLConnection c = (HttpURLConnection) new URL(API + "/reports/dashboard" + query).openConnection();
                 c.setRequestProperty("Authorization", "Bearer " + getPreferences(0).getString("token", ""));
                 c.setConnectTimeout(15000); c.setReadTimeout(30000);
