@@ -31,6 +31,14 @@
         <activity android:name=".AuditActivity" />
         <activity android:name=".ChangePasswordActivity" />
         <activity android:name=".FileTransferActivity" />
+        <activity android:name=".DeepLinkActivity" android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="dnh-lab-complaints.netlify.app" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>
