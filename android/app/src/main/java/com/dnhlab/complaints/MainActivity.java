@@ -90,7 +90,7 @@ public final class MainActivity extends Activity {
         else { addCard("Schools with ICT Lab", "Loading…"); addCard("Total Computers", "Loading…"); addCard("Internet Connected Schools", "Loading…"); }
         scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         loadDashboard();
-        Button schools = new Button(this); schools.setText("Schools"); schools.setAllCaps(false); schools.setOnClickListener(v -> showSchools()); root.addView(schools, new LinearLayout.LayoutParams(-1, 54));
+        LinearLayout nav = new LinearLayout(this); nav.setOrientation(LinearLayout.HORIZONTAL); Button schools = new Button(this); schools.setText("Schools"); schools.setAllCaps(false); schools.setOnClickListener(v -> showSchools()); nav.addView(schools, new LinearLayout.LayoutParams(0, 54, 1)); Button reports = new Button(this); reports.setText("Reports"); reports.setAllCaps(false); reports.setOnClickListener(v -> showReports()); nav.addView(reports, new LinearLayout.LayoutParams(0, 54, 1)); root.addView(nav);
     }
     private void addCard(String label, String value) {
         TextView card = text(label + "\n" + value, 18, NAVY); card.setBackgroundColor(Color.WHITE);
@@ -134,5 +134,13 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this); LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(16, 12, 16, 20); list.addView(text("Loading schools…", 16, Color.DKGRAY)); scroll.addView(list); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         Button back = new Button(this); back.setText("Back to Dashboard"); back.setAllCaps(false); back.setOnClickListener(v -> showDashboard()); root.addView(back, new LinearLayout.LayoutParams(-1, 54)); setContentView(root);
         new Thread(() -> { try { HttpURLConnection c = (HttpURLConnection) new URL(API + "/schools").openConnection(); c.setRequestProperty("Authorization", "Bearer " + getPreferences(0).getString("token", "")); java.io.InputStream in = c.getInputStream(); java.util.Scanner scan = new java.util.Scanner(in).useDelimiter("\\A"); String raw = scan.hasNext() ? scan.next() : "{}"; scan.close(); JSONObject data = new JSONObject(raw); org.json.JSONArray rows = data.optJSONArray("rows"); runOnUiThread(() -> { list.removeAllViews(); if (rows == null || rows.length() == 0) list.addView(text("No schools found", 16, Color.DKGRAY)); else for (int i = 0; i < rows.length(); i++) { JSONObject s = rows.optJSONObject(i); list.addView(text(s.optString("name", "School") + "\n" + s.optString("district", "") + " · " + s.optString("block", "") + "\n" + s.optString("udiseCode", ""), 16, NAVY)); } }); } catch (Exception e) { runOnUiThread(() -> { list.removeAllViews(); list.addView(text("Unable to load schools: " + e.getMessage(), 15, Color.rgb(180,30,30))); }); } }).start();
+    }
+
+    private void showReports() {
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(244,247,252));
+        root.addView(text("Reports", 26, Color.WHITE), new LinearLayout.LayoutParams(-1, 78));
+        TextView body = text("Loading approved dashboard report…", 16, NAVY); root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        Button back = new Button(this); back.setText("Back to Dashboard"); back.setAllCaps(false); back.setOnClickListener(v -> showDashboard()); root.addView(back, new LinearLayout.LayoutParams(-1, 54)); setContentView(root);
+        new Thread(() -> { try { HttpURLConnection c = (HttpURLConnection) new URL(API + "/reports/dashboard").openConnection(); c.setRequestProperty("Authorization", "Bearer " + getPreferences(0).getString("token", "")); java.util.Scanner scan = new java.util.Scanner(c.getInputStream()).useDelimiter("\\A"); String raw = scan.hasNext() ? scan.next() : "{}"; scan.close(); JSONObject d = new JSONObject(raw); JSONObject k = d.optJSONObject("kpis"); runOnUiThread(() -> body.setText("Approved schools: " + (k == null ? 0 : k.optInt("reported", 0)) + "\nActive schools: " + (k == null ? 0 : k.optInt("schools", 0)))); } catch (Exception e) { runOnUiThread(() -> body.setText("Unable to load report: " + e.getMessage())); } }).start();
     }
 }
