@@ -154,15 +154,15 @@ export default function IctDashboard() {
         </div>
       )}
 
-      <section className="card">
+      {view === 'lab' && <section className="card">
         <div className="card-head"><h3>District-wise Summary</h3><Link className="link" to={link('/reports', { r: 'district-summary' })}>Full report →</Link></div>
         <GeoTable rows={d.byDistrict} label="District" />
-      </section>
-      <section className="card">
+      </section>}
+      {view === 'lab' && <section className="card">
         <div className="card-head"><h3>Block-wise Summary</h3><Link className="link" to={link('/reports', { r: 'block-summary' })}>Full report →</Link></div>
         <GeoTable rows={d.byBlock} label="District / Block" />
-      </section>
-      <section className="card">
+      </section>}
+      {view === 'lab' && <section className="card">
         <h3>Data Submission Status by Block</h3>
         <div className="table-wrap">
           <table className="table">
@@ -173,7 +173,7 @@ export default function IctDashboard() {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
