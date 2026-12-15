@@ -6,9 +6,9 @@ const app = require('./app');
 process.on('unhandledRejection', (e) => console.error('Unhandled rejection:', e));
 
 connectDB()
-  .then((connected) => (connected ? require('./migrate')().catch((e) => console.error('[migrate] failed:', e.message)) : null))
+  .then(() => require('./migrate')().catch((e) => console.error('[migrate] failed:', e.message)))
   .then(() => {
-    const server = app.listen(env.PORT, '0.0.0.0', () => console.log(`API running on http://0.0.0.0:${env.PORT} (${env.NODE_ENV})`));
+    const server = app.listen(env.PORT, () => console.log(`API running on http://localhost:${env.PORT} (${env.NODE_ENV})`));
     server.headersTimeout = 65000;
     server.requestTimeout = 120000;
 
@@ -22,4 +22,4 @@ connectDB()
     };
     ['SIGTERM', 'SIGINT'].forEach((s) => process.on(s, () => shutdown(s)));
   })
-  .catch((e) => { console.error('Server startup failed:', e.message); process.exit(1); });
+  .catch((e) => { console.error('DB connection failed:', e.message); process.exit(1); });

@@ -6,13 +6,15 @@ const ENUMS = {
   district: ['Diu', 'DAMAN', 'DNH'],
   category: ['Primary with Upper Primary', 'Secondary with Higher Secondary', 'Secondary Only', 'Pr. Up Pr. and Secondary Only', 'Upper Primary only', 'Upper Pr. and Secondary', 'Primary'],
   management: ['Department of Education'],
-  schoolStatus: ['Active', 'Merged', 'Closed', 'Upgraded', 'Downgraded'],
+  schoolStatus: ['Active', 'Merged'],
   yesNo: ['Yes', 'No'],
+  scheme: ['Under Samagra Shiksha', 'Department of Education', 'District Panchayat', 'NGO'],
   labStatus: ['Functional', 'Establishment in Progress', 'NA'],
+  approvalYear: ['2005-2018', '2016-2017', '2018-2019', '2020-2021', '2021-2022', '2022-2023', '2023-2024', '2024-2025', '2025-2026', '0'],
   electricity: ['Available', 'Not Available', 'Intermittent'],
   powerBackup: ['UPS', 'Inverter', 'Generator', 'None', 'Other'],
   furniture: ['Adequate', 'Inadequate', 'Not Available'],
-  deviceCategory: ['Smart TV', 'Interactive Flat Panel', 'Projector', 'Other'],
+  deviceCategory: ['Smart TV', 'Interactive Flat Panel'],
   yesNoNA: ['Yes', 'No', 'Not Applicable'],
   connectionType: ['3-Telephone line with modem', '1-Broadband/Leased Line', '5-Any Other type of connection', '2-USB Modem/dongle/Portable Hotspot', '4-Mobile phone Internet'],
   isp: ['BSNL', 'Jio', 'Airtel', 'Other', 'Not Known'],
@@ -85,16 +87,18 @@ function sanitize(input = {}) {
       latitude: num(s.latitude), longitude: num(s.longitude),
     },
     lab: {
-      available: oneOf(ENUMS.yesNo)(l.available), status: oneOf(ENUMS.labStatus)(l.status),
+      available: oneOf(ENUMS.yesNo)(l.available), scheme: oneOf(ENUMS.scheme)(l.scheme), status: oneOf(ENUMS.labStatus)(l.status),
       approvalYear: yearOr('Not Known')(l.approvalYear), establishmentYear: yearOr('Not Established')(l.establishmentYear),
-      roomAvailable: oneOf(ENUMS.yesNo)(l.roomAvailable), electricity: oneOf(ENUMS.electricity)(l.electricity),
+      roomAvailable: oneOf(ENUMS.yesNo)(l.roomAvailable), upsCount: int(l.upsCount), electricity: oneOf(ENUMS.electricity)(l.electricity),
       powerBackup: multi(ENUMS.powerBackup)(l.powerBackup), furniture: oneOf(ENUMS.furniture)(l.furniture),
-      verifiedByName: text(l.verifiedByName, 100), verifiedByDesignation: text(l.verifiedByDesignation, 100),
+      verificationDate: date(l.verificationDate), verifiedByName: text(l.verifiedByName, 100), verifiedByDesignation: text(l.verifiedByDesignation, 100),
       remarks: longText(l.remarks, 500),
     },
     computers: {
-      total: int(c.total), desktop: int(c.desktop), laptop: int(c.laptop), working: int(c.working), notWorking: int(c.notWorking),
-      underRepair: int(c.underRepair), unused: int(c.unused), verifiedBy: text(c.verifiedBy, 100),
+      total: int(c.total), desktop: int(c.desktop), working: int(c.working), notWorking: int(c.notWorking),
+      tablet: int(c.tablet), tabletWorking: int(c.tabletWorking), tabletNotWorking: int(c.tabletNotWorking),
+      laptop: int(c.laptop), laptopWorking: int(c.laptopWorking), laptopNotWorking: int(c.laptopNotWorking),
+      underRepair: int(c.underRepair), unused: int(c.unused), verificationDate: date(c.verificationDate), verifiedBy: text(c.verifiedBy, 100),
       remarks: longText(c.remarks, 500),
     },
     devices: rows(input.devices, 10).map((x = {}) => ({
@@ -102,10 +106,10 @@ function sanitize(input = {}) {
       notWorking: int(x.notWorking), underRepair: int(x.underRepair), installationPending: int(x.installationPending),
       make: text(x.make, 100), model: text(x.model, 100), installationYear: text(x.installationYear, 4), warrantyEnd: date(x.warrantyEnd),
       touchWorking: oneOf(ENUMS.yesNoNA)(x.touchWorking), opsWorking: oneOf(ENUMS.yesNoNA)(x.opsWorking),
-      remarks: longText(x.remarks, 300),
+      verificationDate: date(x.verificationDate), remarks: longText(x.remarks, 300),
     })),
     internet: {
-      available: oneOf(ENUMS.yesNo)(i.available), wifi: oneOf(ENUMS.yesNo)(i.wifi),
+      available: oneOf(ENUMS.yesNo)(i.available), wifi: oneOf(ENUMS.yesNo)(i.wifi), verifiedDate: date(i.verifiedDate),
       connections: rows(i.connections, 10).map((x = {}) => ({
         type: oneOf(ENUMS.connectionType)(x.type), typeOther: text(x.typeOther, 100), provider: oneOf(ENUMS.isp)(x.provider),
         providerOther: text(x.providerOther, 100), status: oneOf(ENUMS.connectionStatus)(x.status), count: int(x.count),
@@ -114,6 +118,7 @@ function sanitize(input = {}) {
       remarks: longText(i.remarks, 500),
     },
     staff: {
+      verifiedDate: date(st.verifiedDate),
       members: rows(st.members, 30).map((x = {}) => ({
         name: text(x.name, 100), role: oneOf(ENUMS.staffRole)(x.role), employmentStatus: oneOf(ENUMS.employmentStatus)(x.employmentStatus),
         engagementType: oneOf(ENUMS.engagementType)(x.engagementType), mobile: text(x.mobile, 15), joiningDate: date(x.joiningDate),
@@ -244,6 +249,7 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
     }
     if (x.installationYear) year(sec, f('installationYear'), x.installationYear, `${lbl}: installation year`);
     dateErr(sec, f('warrantyEnd'), x.warrantyEnd, `${lbl}: warranty end date`, { future: true });
+    dateErr(sec, f('verificationDate'), x.verificationDate, `${lbl}: last verification date`, { required: true });
   });
 
   // E. Internet

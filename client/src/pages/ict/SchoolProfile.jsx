@@ -60,6 +60,7 @@ export default function SchoolProfile() {
             <Row label="Submission"><SubBadge status={d.submission.status} /></Row>
             <Row label="Submitted">{d.submission.submittedAt && fmtDateTime(d.submission.submittedAt)}</Row>
             <Row label="Approved">{d.submission.approvedAt && `${fmtDateTime(d.submission.approvedAt)}${d.submission.approvedBy?.name ? ` · ${d.submission.approvedBy.name}` : ''}`}</Row>
+            <Row label="Last physical verification">{d.submission.verifiedOn && dmy(d.submission.verifiedOn)}</Row>
             <Row label="Open repair issues">{d.openInspections}</Row>
             <Row label="Lab complaints">{Object.entries(d.complaints).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'None'}</Row>
           </dl>
@@ -80,6 +81,7 @@ export default function SchoolProfile() {
                 <Row label="Approval / establishment">{[a.lab.approvalYear, a.lab.establishmentYear].filter(Boolean).join(' / ')}</Row>
                 <Row label="Lab room">{a.lab.roomAvailable}</Row><Row label="Electricity">{a.lab.electricity}</Row>
                 <Row label="Power backup">{a.lab.powerBackup.join(', ')}</Row><Row label="Furniture">{a.lab.furniture}</Row>
+                <Row label="Verified on">{dmy(a.lab.verificationDate)}{a.lab.verifiedByName ? ` · ${a.lab.verifiedByName}` : ''}</Row>
               </dl>
             </section>
             <section className="card">
@@ -89,18 +91,18 @@ export default function SchoolProfile() {
                 <div className="bad"><b>{num(c.notWorking)}</b><span>Not working</span></div><div className="warn"><b>{num(c.underRepair)}</b><span>Under repair</span></div>
                 <div><b>{num(c.unused)}</b><span>Unused</span></div>
               </div>
-              <p className="muted small">Desktop {num(c.desktop)} · Laptop {num(c.laptop)} · Functionality {c.total ? `${Math.round((c.working / c.total) * 1000) / 10}%` : '—'}</p>
+              <p className="muted small">Desktop {num(c.desktop)} · Laptop {num(c.laptop)} · Functionality {c.total ? `${Math.round((c.working / c.total) * 1000) / 10}%` : '—'} · verified {dmy(c.verificationDate)}</p>
             </section>
-            {['Smart TV', 'Interactive Flat Panel', 'Projector'].map((category) => {
-              const rows = a.devices.filter((x) => x.category === category);
-              return <section className="card" key={category}><h3>{category}</h3>{rows.length === 0 ? <p className="empty">None reported</p> : (
-                <div className="table-wrap"><table className="table"><thead><tr><th className="right">Installed</th><th className="right">Working</th><th className="right">Not working</th><th className="right">Repair</th><th className="right">Pending</th><th>Make / Model</th></tr></thead>
-                  <tbody>{rows.map((x, i) => <tr key={i}><td className="right">{num(x.totalInstalled)}</td><td className="right">{num(x.working)}</td><td className="right">{num(x.notWorking)}</td><td className="right">{num(x.underRepair)}</td><td className="right">{num(x.installationPending)}</td><td>{[x.make, x.model].filter(Boolean).join(' ') || '—'}</td></tr>)}</tbody></table></div>
-              )}</section>;
-            })}
+            <section className="card">
+              <h3>Smart TV / IFP / Projector</h3>
+              {a.devices.length === 0 ? <p className="empty">None reported</p> : (
+                <div className="table-wrap"><table className="table"><thead><tr><th>Category</th><th className="right">Installed</th><th className="right">Working</th><th className="right">Not working</th><th className="right">Repair</th><th className="right">Pending</th><th>Make / Model</th></tr></thead>
+                  <tbody>{a.devices.map((x) => <tr key={x.category}><td><b>{x.category}</b></td><td className="right">{num(x.totalInstalled)}</td><td className="right">{num(x.working)}</td><td className="right">{num(x.notWorking)}</td><td className="right">{num(x.underRepair)}</td><td className="right">{num(x.installationPending)}</td><td>{[x.make, x.model].filter(Boolean).join(' ') || '—'}</td></tr>)}</tbody></table></div>
+              )}
+            </section>
             <section className="card">
               <h3>Internet</h3>
-              <p>Internet: <b>{dv.internetConnected ? 'Connected' : a.internet.available === 'Yes' ? 'Available (not working)' : 'Not available'}</b> · Wi-Fi: {a.internet.wifi || '—'}</p>
+              <p>Internet: <b>{dv.internetConnected ? 'Connected' : a.internet.available === 'Yes' ? 'Available (not working)' : 'Not available'}</b> · Wi-Fi: {a.internet.wifi || '—'} · verified {dmy(a.internet.verifiedDate)}</p>
               {a.internet.connections.length > 0 && (
                 <div className="table-wrap"><table className="table"><thead><tr><th>Type</th><th>Provider</th><th>Status</th><th className="right">Speed</th></tr></thead>
                   <tbody>{a.internet.connections.map((x, i) => <tr key={i}><td>{x.type}{x.typeOther ? ` (${x.typeOther})` : ''}</td><td>{x.provider}{x.providerOther ? ` (${x.providerOther})` : ''}</td><td>{x.status}</td><td className="right">{x.speedMbps ? `${x.speedMbps} Mbps` : '—'}</td></tr>)}</tbody></table></div>
@@ -109,7 +111,7 @@ export default function SchoolProfile() {
           </div>
           <section className="card">
             <h3>ICT Instructor / Computer Teacher</h3>
-            <p>ICT Instructor: <b>{dv.ictInstructorAvailable}</b> · Computer Teacher: <b>{dv.computerTeacherAvailable}</b></p>
+            <p>ICT Instructor: <b>{dv.ictInstructorAvailable}</b> · Computer Teacher: <b>{dv.computerTeacherAvailable}</b> · verified {dmy(a.staff.verifiedDate)}</p>
             {a.staff.members.length > 0 && (
               <div className="table-wrap"><table className="table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Engagement</th><th>Classes</th><th>Joined</th></tr></thead>
                 <tbody>{a.staff.members.map((m, i) => <tr key={i}><td>{m.name || '—'}</td><td>{m.role}</td><td>{m.employmentStatus}</td><td>{m.engagementType || '—'}</td><td>{m.classes.join(', ') || '—'}</td><td>{dmy(m.joiningDate)}</td></tr>)}</tbody></table></div>

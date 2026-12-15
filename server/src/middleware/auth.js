@@ -24,12 +24,11 @@ async function authenticate(req, res, next) {
 // Valid login, but may still be on a temporary password (used only by /auth routes)
 const authOnly = (req, res, next) => authenticate(req, res, next).catch(next);
 
-// Valid login AND password already changed from the admin-issued one
+// Valid login. Password changes are user-initiated from the profile/menu;
+// temporary credentials do not block normal portal navigation.
 const protect = (req, res, next) =>
   authenticate(req, res, (err) => {
     if (err) return next(err);
-    if (req.user.mustChangePassword)
-      return res.status(403).json({ message: 'Please change your password to continue', code: 'MUST_CHANGE_PASSWORD' });
     next();
   }).catch(next);
 

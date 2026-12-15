@@ -1,18 +1,13 @@
 {
   "name": "dnh-lab-complaint-portal",
   "private": true,
-  "workspaces": [
-    "client",
-    "server"
-  ],
   "scripts": {
-    "install:all": "npm install",
-    "seed": "npm run seed --workspace=dnh-lab-complaints-server -- --demo",
-    "dev": "npm run build --workspace=dnh-lab-complaints-client && npm start --workspace=dnh-lab-complaints-server",
-    "dev:server": "npm run dev --workspace=dnh-lab-complaints-server",
-    "dev:client": "npm run dev --workspace=dnh-lab-complaints-client",
-    "build": "npm run build --workspace=dnh-lab-complaints-client",
-    "start": "npm start --workspace=dnh-lab-complaints-server",
-    "test": "npm test --workspace=dnh-lab-complaints-server"
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "seed": "npm run seed --prefix server -- --demo",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test": "npm test --prefix server"
   }
 }

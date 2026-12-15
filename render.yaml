@@ -5,11 +5,9 @@ services:
     runtime: node
     plan: free
     region: singapore
-    # Keep commands rooted at the repository so manual Render services using
-    # the repo root cannot accidentally run npm ci against the workspace lock.
-    rootDir: .
-    buildCommand: cd server && npm install --omit=dev
-    startCommand: cd server && node src/index.js
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/index.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

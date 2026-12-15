@@ -34,6 +34,19 @@ router.post('/read-all', asyncH(async (req, res) => {
   res.json({ ok: true });
 }));
 
+router.post('/broadcast', asyncH(async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ message: 'Forbidden' });
+  const title = str(req.body?.title) || 'DNH ICT Announcement';
+  const body = str(req.body?.message);
+  if (!body) return res.status(400).json({ message: 'Message is required' });
+  const User = require('../models/User');
+  const teachers = await User.find({ role: 'teacher', isActive: { $ne: false } }).select('_id').lean();
+  if (teachers.length) {
+    await Notification.insertMany(teachers.map((t) => ({ user: t._id, type: 'announcement', title, message: body, link: '/teacher' })));
+  }
+  res.json({ sent: teachers.length });
+}));
+
 // ---- Web Push subscription management ----
 router.get('/push-key', (req, res) => res.json({ publicKey: push.publicKey() }));
 

@@ -29,18 +29,17 @@ const I = {
 };
 const NAV = {
   admin: [
-    { title: 'Sales tools', items: [I.quotes] },
-    { title: 'ICT Lab Monitoring', items: [I.dash, I.schools, I.data, I.insp, I.reports] },
+    { title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports] },
     { title: 'Lab Complaints', items: [I.compOverview, I.complaints, I.components] },
     { title: 'Administration', items: [I.users, I.masters, I.audit] },
   ],
-  operator: [{ title: 'Sales tools', items: [I.quotes] }, { items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
-  viewer: [{ title: 'Sales tools', items: [I.quotes] }, { items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
-  auditor: [{ title: 'Sales tools', items: [I.quotes] }, { items: [I.dash, I.schools, I.data, I.insp, I.reports, I.audit] }],
+  operator: [{ title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
+  viewer: [{ title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
+  auditor: [{ title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports, I.audit] }],
 };
 const BOTTOM = {
-  admin: [I.quotes, I.dash, I.data, I.insp, I.reports],
-  operator: [I.quotes, I.dash, I.schools, I.data, I.reports],
+  admin: [I.dash, I.schools, I.data, I.complaints, I.reports],
+  operator: [I.dash, I.schools, I.data, I.insp, I.reports],
   viewer: [I.dash, I.schools, I.data, I.insp, I.reports],
   auditor: [I.dash, I.data, I.insp, I.reports, I.audit],
 };
@@ -98,6 +97,7 @@ export default function Layout() {
   return (
     <NotificationProvider>
       <div className="shell">
+        <div className="tricolor-bar" aria-hidden="true" />
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setOpen(!open)} aria-label={open ? 'Close menu' : 'Open menu'}>
             {open ? <X size={22} /> : <Menu size={22} />}

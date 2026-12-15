@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Trash2, ImagePlus, RefreshCw } from 'lucide-react';
+import { Trash2, ImagePlus, RefreshCw, Send } from 'lucide-react';
 import Modal from './Modal';
 import StatusBadge, { STATUSES } from './StatusBadge';
 import AuthImage from './AuthImage';
@@ -40,6 +40,10 @@ export default function ComplaintDetail({ complaint, onClose, onUpdated, admin }
   };
   const [status, setStatus] = useState(c.status);
   const [remarks, setRemarks] = useState(c.remarks || '');
+  const [assignedTo, setAssignedTo] = useState(c.assignedTo || '');
+  const [dueDate, setDueDate] = useState(c.dueDate || '');
+  const [commentText, setCommentText] = useState('');
+  const [commentBusy, setCommentBusy] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
@@ -47,12 +51,26 @@ export default function ComplaintDetail({ complaint, onClose, onUpdated, admin }
       return toast(`Please add remarks before marking it ${status}`, 'error');
     setBusy(true);
     try {
-      const { data } = await api.patch(`/complaints/${c._id}/status`, { status, remarks });
+      const { data } = await api.patch(`/complaints/${c._id}/status`, { status, remarks, assignedTo, dueDate });
       toast(`Complaint ${data.complaintId} updated`);
       setC(data);
       onUpdated?.(data);
       onClose();
     } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
+  };
+
+  const addComment = async (e) => {
+    e.preventDefault();
+    const text = commentText.trim();
+    if (!text) return;
+    setCommentBusy(true);
+    try {
+      const { data } = await api.post(`/complaints/${c._id}/comments`, { text });
+      setC(data);
+      onUpdated?.(data);
+      setCommentText('');
+      toast('Comment added');
+    } catch (err) { toast(errMsg(err), 'error'); } finally { setCommentBusy(false); }
   };
 
   return (
@@ -72,6 +90,8 @@ export default function ComplaintDetail({ complaint, onClose, onUpdated, admin }
             <dt>Component</dt><dd>{c.component?.name}</dd>
             {c.systemNumber && <><dt>System / Asset No.</dt><dd>{c.systemNumber}</dd></>}
             <dt>Registered</dt><dd>{fmtDateTime(c.createdAt)}</dd>
+            {c.assignedTo && <><dt>Assigned To</dt><dd>{c.assignedTo}</dd></>}
+            {c.dueDate && <><dt>Target Due Date</dt><dd>{c.dueDate}</dd></>}
             <dt>Description</dt><dd className="pre">{c.description}</dd>
             {!admin && c.remarks && <><dt>Admin Remarks</dt><dd className="pre">{c.remarks}</dd></>}
           </dl>
@@ -103,11 +123,36 @@ export default function ComplaintDetail({ complaint, onClose, onUpdated, admin }
                   {STATUSES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
+              <div className="form-row">
+                <label className="field"><span>Assign Officer / Vendor</span>
+                  <input value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} placeholder="e.g. NIC / Vendor Tech" />
+                </label>
+                <label className="field"><span>Target Due Date</span>
+                  <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                </label>
+              </div>
               <label className="field"><span>Resolution remarks {['Resolved', 'Rejected'].includes(status) && '*'}</span>
-                <textarea rows={4} maxLength={1000} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. Technician visited, replaced SMPS." />
+                <textarea rows={3} maxLength={1000} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. Technician visited, replaced SMPS." />
               </label>
             </div>
           )}
+          <h4 className="mt">Comments ({(c.comments || []).length})</h4>
+          <div className="comment-box">
+            {(c.comments || []).length === 0 ? <p className="muted small">No comments yet.</p> : (
+              <ul className="comment-list">
+                {c.comments.map((cm, idx) => (
+                  <li key={idx}>
+                    <div className="cm-head"><b>{cm.byName || 'User'}</b><span className="badge badge-gray">{cm.byRole}</span><span className="muted small">{fmtDateTime(cm.at)}</span></div>
+                    <div className="cm-text">{cm.text}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form className="input-btn" onSubmit={addComment}>
+              <input value={commentText} onChange={(e) => setCommentText(e.target.value)} placeholder="Write a reply or update…" maxLength={1000} />
+              <button className="btn btn-light btn-sm" disabled={commentBusy || !commentText.trim()}><Send size={14} /> Send</button>
+            </form>
+          </div>
           <h4 className="mt">Timeline</h4>
           <ol className="timeline">
             {[...(c.history || [])].reverse().map((h, i) => (

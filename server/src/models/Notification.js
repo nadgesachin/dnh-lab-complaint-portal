@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const notificationSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    type: { type: String, enum: ['complaint_created', 'status_changed', 'submission', 'inspection'], required: true },
+    type: { type: String, enum: ['complaint_created', 'status_changed', 'submission', 'inspection', 'announcement'], required: true },
     title: { type: String, required: true, maxlength: 150 },
     message: { type: String, maxlength: 500 },
     complaint: { type: mongoose.Schema.Types.ObjectId, ref: 'Complaint' },

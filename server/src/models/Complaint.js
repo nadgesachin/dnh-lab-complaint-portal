@@ -22,8 +22,20 @@ const complaintSchema = new mongoose.Schema(
     systemNumber: { type: String, trim: true, maxlength: 50 },
     description: { type: String, required: true, trim: true, maxlength: 1000 },
     image: String,
+    imageUrl: String,
     status: { type: String, enum: STATUSES, default: 'Pending' },
+    assignedTo: { type: String, trim: true, maxlength: 100 },
+    dueDate: { type: String, trim: true, maxlength: 20 },
     remarks: { type: String, trim: true, maxlength: 1000 },
+    comments: [
+      {
+        text: { type: String, required: true, trim: true, maxlength: 1000 },
+        by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        byName: String,
+        role: String,
+        at: { type: Date, default: Date.now },
+      },
+    ],
     history: [historySchema],
   },
   { timestamps: true }

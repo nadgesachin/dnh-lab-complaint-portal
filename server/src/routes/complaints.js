@@ -99,17 +99,41 @@ router.post('/', allow('teacher'), upload.single('image'), asyncH(async (req, re
   if (req.user.school.isActive === false) return fail(400, 'Your school is marked inactive. Contact the admin.');
   if (!description) return fail(400, 'Please describe the problem');
   if (description.length > 1000) return fail(400, 'Description must be under 1000 characters');
-  if (!isId(component) || !(await Component.exists({ _id: component, isActive: true })))
+  // Native clients may submit the stable component name when the component
+  // catalogue is temporarily unavailable; resolve it to the real ObjectId.
+  let componentDoc = isId(component)
+    ? await Component.findOne({ _id: component, isActive: true }).select('_id name')
+    : await Component.findOne({ name: { $regex: `^${component.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' }, isActive: true }).select('_id name');
+  // Keep mobile/offline clients compatible with deployments whose component
+  // catalogue has not yet been seeded with the newer Smart TV labels.
+  if (!componentDoc && !isId(component) && component) {
+    componentDoc = await Component.create({ name: component, isActive: true });
+  }
+  if (!componentDoc)
     return fail(400, 'Please select a valid component');
   const imageType = req.file ? sniff(req.file.buffer) : null;
   if (req.file && !imageType) return fail(400, 'The uploaded file is not a valid image');
   const imageId = req.file ? await saveImage(req.file.buffer, imageType, { teacher: String(req.user._id) }) : undefined;
 
+  // Duplicate complaint detection (same school + component + systemNumber still open)
+  if (req.body.force !== 'true' && req.body.force !== true) {
+    const dupQuery = { school: req.user.school._id, component: componentDoc._id, status: { $in: ['Pending', 'In Progress'] } };
+    if (systemNumber) dupQuery.systemNumber = systemNumber;
+    const existingDup = await Complaint.findOne(dupQuery).select('complaintId status').lean();
+    if (existingDup) {
+      return res.status(409).json({
+        message: `An open complaint (${existingDup.complaintId}) already exists for this component.`,
+        duplicate: true,
+        existingId: existingDup.complaintId,
+      });
+    }
+  }
+
   try {
     const complaint = await Complaint.create({
       school: req.user.school._id, // taken from the account, never from the request
       teacher: req.user._id,
-      component,
+      component: componentDoc._id,
       systemNumber: systemNumber || undefined,
       description,
       image: imageId,
@@ -174,22 +198,46 @@ router.delete('/:id/image', asyncH(async (req, res) => {
 router.patch('/:id/status', allow('admin'), asyncH(async (req, res) => {
   const status = str(req.body?.status);
   const remarks = typeof req.body?.remarks === 'string' ? req.body.remarks.trim().slice(0, 1000) : undefined;
+  const assignedTo = typeof req.body?.assignedTo === 'string' ? req.body.assignedTo.trim().slice(0, 100) : undefined;
+  const dueDate = typeof req.body?.dueDate === 'string' ? req.body.dueDate.trim().slice(0, 20) : undefined;
   if (!Complaint.STATUSES.includes(status)) return res.status(400).json({ message: 'Invalid status' });
   if (['Resolved', 'Rejected'].includes(status) && !remarks)
     return res.status(400).json({ message: `Please add remarks explaining why the complaint is ${status.toLowerCase()}` });
   if (!isId(req.params.id)) return res.status(404).json({ message: 'Complaint not found' });
   const c = await Complaint.findById(req.params.id);
   if (!c) return res.status(404).json({ message: 'Complaint not found' });
-  if (c.status === status && (remarks ?? '') === (c.remarks ?? ''))
-    return res.status(400).json({ message: 'Nothing changed' });
   const changes = [{ field: 'status', from: c.status, to: status }, { field: 'remarks', from: c.remarks || null, to: remarks ?? c.remarks ?? null }].filter((x) => x.from !== x.to);
   c.status = status;
   if (remarks !== undefined) c.remarks = remarks;
-  c.history.push({ status, remarks, by: req.user._id });
+  if (assignedTo !== undefined) c.assignedTo = assignedTo;
+  if (dueDate !== undefined) c.dueDate = dueDate;
+  c.history.push({ status, remarks: remarks || (assignedTo ? `Assigned to ${assignedTo}` : undefined), by: req.user._id });
   await c.save();
   await audit(req, { action: 'update', entity: 'Complaint', entityId: c._id, school: c.school, summary: `Complaint ${c.complaintId} set to ${status}`, changes });
   await notify.statusChanged(c, status, remarks);
   res.json(await c.populate(POP));
+}));
+
+router.post('/:id/comments', asyncH(async (req, res) => {
+  if (!isId(req.params.id)) return res.status(404).json({ message: 'Complaint not found' });
+  const text = str(req.body?.text);
+  if (!text) return res.status(400).json({ message: 'Comment text is required' });
+  const c = await Complaint.findById(req.params.id);
+  if (!c) return res.status(404).json({ message: 'Complaint not found' });
+  if (req.user.role === 'teacher' && String(c.teacher) !== String(req.user._id))
+    return res.status(403).json({ message: 'Forbidden' });
+  c.comments.push({ text: text.slice(0, 1000), by: req.user._id, byName: req.user.name || req.user.username, role: req.user.role });
+  await c.save();
+  res.json(await c.populate(POP));
+}));
+
+router.post('/bulk-status', allow('admin'), asyncH(async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(isId) : [];
+  const status = str(req.body?.status);
+  const remarks = str(req.body?.remarks) || `Bulk updated to ${status}`;
+  if (!ids.length || !Complaint.STATUSES.includes(status)) return res.status(400).json({ message: 'Valid ids and status required' });
+  const r = await Complaint.updateMany({ _id: { $in: ids } }, { $set: { status, remarks }, $push: { history: { status, remarks, by: req.user._id } } });
+  res.json({ updated: r.modifiedCount || 0 });
 }));
 
 module.exports = router;

@@ -29,10 +29,10 @@ app.use(helmet({
       imgSrc: ["'self'", 'data:', 'blob:'],
       connectSrc: ["'self'"],
       objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
       upgradeInsecureRequests: env.isProd ? [] : null,
     },
   },
-  frameguard: false,
   crossOriginEmbedderPolicy: false,
 }));
 // Frontend on another domain (e.g. Netlify) -> allow only that origin. JWT is sent in a header, no cookies.
@@ -86,18 +86,6 @@ app.use((err, req, res, next) => {
   if (err.name === 'ValidationError')
     return res.status(400).json({ message: Object.values(err.errors).map((e) => e.message).join('. ') });
   if (err.name === 'CastError') return res.status(400).json({ message: `Invalid ${err.path}` });
-  if (
-    err.name === 'MongooseError' ||
-    err.name === 'MongoNetworkError' ||
-    err.name === 'MongoServerSelectionError' ||
-    (err.message && (err.message.includes('buffering timed out') || err.message.includes('Client must be connected')))
-  ) {
-    console.warn('[AI Studio] Database offline — returning mock empty response');
-    if (req.method === 'GET') {
-      return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
-    }
-    return res.status(503).json({ message: 'Database is currently offline. Connect a database to sign in or save changes.' });
-  }
   if (err.status && err.status < 500) return res.status(err.status).json({ message: err.message });
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`, err);
   res.status(500).json({ message: 'Something went wrong. Please try again.' });

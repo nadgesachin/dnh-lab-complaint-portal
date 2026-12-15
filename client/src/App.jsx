@@ -22,6 +22,7 @@ const Reports = lazy(() => import('./pages/ict/Reports'));
 const Users = lazy(() => import('./pages/ict/Users'));
 const Masters = lazy(() => import('./pages/ict/Masters'));
 const Audit = lazy(() => import('./pages/ict/Audit'));
+const CCTVQuote = lazy(() => import('./pages/cctv/CCTVQuote'));
 
 const OFFICE = ['admin', 'operator', 'viewer', 'auditor'];
 const ALL = [...OFFICE, 'teacher'];
@@ -61,6 +62,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/change-password" element={<ForceChangePassword />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
+        <Route path="/cctv" element={<Suspense fallback={<div className="page-loading">Loading…</div>}><CCTVQuote /></Suspense>} />
         <Route path="/dashboard" element={r(OFFICE, <IctDashboard />)} />
         <Route path="/schools" element={r(OFFICE, <Schools />)} />
         <Route path="/schools/:id" element={r(ALL, <SchoolProfile />)} />

@@ -1,24 +1,23 @@
 import java.util.Properties
 
-// Native Android client. The web portal/API remains the source of truth for data and roles.
+// Standalone offline CCTV quotation app. Release signing may be configured locally.
 
 plugins {
     id("com.android.application")
 }
 
 android {
-    namespace = "com.dnhlab.complaints"
+    namespace = "com.sachininfotech.cctvquotes"
     compileSdk = 36
+    buildToolsVersion = "36.1.0"
 
     defaultConfig {
-        applicationId = "com.dnhlab.complaints"
+        applicationId = "in.gov.dnh.ictportal"
         minSdk = 21
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.0.0-native"
-        resValue("string", "app_name", "DNH ICT Lab")
-        resValue("string", "launcher_name", "DNH ICT Lab")
-        resValue("string", "launcher_name", "DNH ICT Lab")
+        versionCode = 1
+        versionName = "1.0.0"
+        resValue("string", "app_name", "DNH ICT & Smart TV")
         // Keep only English resources from libraries (removes ~80 translations)
         resourceConfigurations += listOf("en")
     }
@@ -44,4 +43,5 @@ android {
 }
 
 dependencies {
+    implementation("androidx.core:core:1.15.0")
 }
