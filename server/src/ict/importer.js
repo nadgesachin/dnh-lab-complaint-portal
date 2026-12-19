@@ -75,11 +75,11 @@ async function importWorkbook(req, buffer, { year, submit = false }) {
           // A legacy school without UDISE but with the same name gets its code instead of a duplicate
           const sameName = await School.findOne({ name: masterSet.name, udiseCode: { $exists: false } }).lean();
           try {
-            if (sameName) { school = await School.findByIdAndUpdate(sameName._id, { $set: { ...masterSet, udiseCode: udise } }, { new: true, runValidators: true }).lean(); result.schoolsUpdated++; }
+            if (sameName) { school = await School.findByIdAndUpdate(sameName._id, { $set: { ...masterSet, udiseCode: udise } }, { returnDocument: 'after', runValidators: true }).lean(); result.schoolsUpdated++; }
             else { school = (await School.create({ ...masterSet, udiseCode: udise })).toObject(); result.schoolsCreated++; }
           } catch (e) { err('School Master', b.master.row, udise, e.errors ? Object.values(e.errors).map((x) => x.message).join('; ') : e.message); continue; }
         } else {
-          try { school = await School.findByIdAndUpdate(school._id, { $set: masterSet }, { new: true, runValidators: true }).lean(); result.schoolsUpdated++; }
+          try { school = await School.findByIdAndUpdate(school._id, { $set: masterSet }, { returnDocument: 'after', runValidators: true }).lean(); result.schoolsUpdated++; }
           catch (e) { err('School Master', b.master.row, udise, e.errors ? Object.values(e.errors).map((x) => x.message).join('; ') : e.message); continue; }
         }
       }

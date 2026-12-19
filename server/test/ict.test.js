@@ -26,7 +26,7 @@ const YEAR = '2026-27';
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF');
 
 const validData = (over = {}) => ({
-  school: { udiseCode: '26010100001', district: 'DNH', block: 'Silvassa', category: 'Secondary', management: 'Government',
+  school: { udiseCode: '26010100001', district: 'DNH', block: 'Silvassa', category: 'Secondary Only', management: 'Department of Education',
     headName: 'Smt. A. Patel', mobile: '9876543210', village: 'Silvassa' },
   lab: { available: 'Yes', status: 'Functional', approvalYear: '2018', establishmentYear: '2019', roomAvailable: 'Yes',
     electricity: 'Available', powerBackup: ['UPS'], furniture: 'Adequate', verificationDate: '2026-10-01' },
@@ -34,8 +34,8 @@ const validData = (over = {}) => ({
   devices: [{ category: 'Interactive Flat Panel', totalInstalled: 2, working: 1, notWorking: 1, underRepair: 0, installationPending: 1,
     touchWorking: 'Yes', opsWorking: 'No', verificationDate: '2026-10-01' },
   { category: 'Smart TV', totalInstalled: 1, working: 1, notWorking: 0, underRepair: 0, verificationDate: '2026-10-01' }],
-  internet: { available: 'Yes', wifi: 'Yes', verifiedDate: '2026-10-01', connections: [{ type: 'FTTH', provider: 'BSNL', status: 'Working', count: 1, speedMbps: 100 }] },
-  staff: { verifiedDate: '2026-10-01', members: [{ name: 'R. Shah', role: 'ICT Instructor', employmentStatus: 'In Position', engagementType: 'Contractual', classes: ['IX-X'] }] },
+  internet: { available: 'Yes', wifi: 'Yes', verifiedDate: '2026-10-01', connections: [{ type: '1-Broadband/Leased Line', provider: 'BSNL', status: 'Working', count: 1, speedMbps: 100 }] },
+  staff: { verifiedDate: '2026-10-01', members: [{ name: 'R. Shah', role: 'ICT Instructor Samagra Shiksha', employmentStatus: 'In Position', engagementType: 'Contractual', classes: ['IX-X'] }] },
   declaration: { name: 'Smt. A. Patel', designation: 'Principal', mobile: '9876543210', accepted: true },
   ...over,
 });
@@ -45,10 +45,10 @@ test('setup', async () => {
   await mongoose.connection.dropDatabase();
   await Promise.all([User.init(), School.syncIndexes()]);
   await Setting.create({ _id: 'academicYear', value: YEAR });
-  await Block.create([{ district: 'DNH', name: 'Silvassa' }, { district: 'DNH', name: 'Khanvel' }, { district: 'Daman', name: 'Daman' }]);
+  await Block.create([{ district: 'DNH', name: 'Silvassa' }, { district: 'DNH', name: 'Khanvel' }, { district: 'DAMAN', name: 'Daman' }]);
   S.A = await School.create({ name: 'School A', district: 'DNH', block: 'Silvassa' });
   S.B = await School.create({ name: 'School B', udiseCode: '26010200002', district: 'DNH', block: 'Khanvel' });
-  S.C = await School.create({ name: 'School C', udiseCode: '25010100003', district: 'Daman', block: 'Daman' });
+  S.C = await School.create({ name: 'School C', udiseCode: '25010100003', district: 'DAMAN', block: 'Daman' });
   const mk = (username, role, extra = {}) => User.create({ name: username, username, password: 'password1', role, mustChangePassword: false, ...extra });
   await mk('admin1', 'admin');
   await mk('ops', 'operator', { district: 'DNH', block: 'Silvassa' });
@@ -83,7 +83,7 @@ test('read-only roles cannot write', async () => {
 test('validation: reconciliation, conditional rules and dates', async () => {
   const bad = validData({
     computers: { total: 20, working: 15, notWorking: 2, underRepair: 2, unused: 0, verificationDate: '2099-01-01' },
-    internet: { available: 'No', verifiedDate: '2026-10-01', connections: [{ type: 'FTTH', provider: 'Jio', status: 'Working' }] },
+    internet: { available: 'No', verifiedDate: '2026-10-01', connections: [{ type: '1-Broadband/Leased Line', provider: 'Jio', status: 'Working' }] },
     devices: [{ category: 'Interactive Flat Panel', totalInstalled: 2, working: 2, notWorking: 1, underRepair: 0, verificationDate: '2026-10-01' }],
   });
   const r = await api.put(`/api/submissions/school/${S.A._id}`).set(auth(S.tcha)).send({ data: bad });
@@ -116,7 +116,7 @@ test('submit -> read-only for submitter; approval updates master and dashboard',
   const school = await School.findById(S.A._id).lean();
   assert.equal(school.udiseCode, '26010100001');
   assert.equal(school.principalName, 'Smt. A. Patel');
-  assert.equal(school.category, 'Secondary');
+  assert.equal(school.category, 'Secondary Only');
   const d = (await api.get('/api/reports/dashboard').set(auth(S.view1))).body.kpis;
   assert.equal(d.schools, 3);
   assert.equal(d.reported, 1);
@@ -168,8 +168,8 @@ test('re-open keeps approved figures until the correction is approved; audit kee
 
 test('dashboard filters and operator scope', async () => {
   const k = async (t, q = '') => (await api.get(`/api/reports/dashboard${q}`).set(auth(t))).body.kpis;
-  assert.equal((await k(S.admin1, '?district=Daman')).schools, 1);
-  assert.equal((await k(S.admin1, '?internetType=FTTH')).schools, 2);
+  assert.equal((await k(S.admin1, '?district=DAMAN')).schools, 1);
+  assert.equal((await k(S.admin1, '?internetType=' + encodeURIComponent('1-Broadband/Leased Line'))).schools, 2);
   assert.equal((await k(S.admin1, '?staff=Computer%20Teacher')).schools, 0);
   assert.equal((await k(S.ops)).schools, 1, 'operator sees only own block');
   assert.equal((await k(S.admin1, '?year=2025-26')).reported, 0);
@@ -214,12 +214,12 @@ test('inspections: scope, resolution date rule, evidence upload', async () => {
 test('Excel template import: new school + draft + validation messages; approved records untouched', async () => {
   const today = new Date('2026-10-02');
   const buf = await templateWorkbook({
-    master: [['25020200009', 'Imported School', 'Daman', 'Daman', 'Kadaiya', 'Primary', 'Government', 'Active', 'Shri K. Desai', '9123456780']],
+    master: [['25020200009', 'Imported School', 'DAMAN', 'Daman', 'Kadaiya', 'Primary', 'Department of Education', 'Active', 'Shri K. Desai', '9123456780']],
     lab: [['25020200009', 'Yes', 'Functional', '2020', '2021', 'Yes', 'Available', 'UPS, Inverter', 'Adequate', '02-10-2026'],
       ['26010100001', 'No', 'Not Established']],
     computers: [['25020200009', 10, 10, 0, 8, 1, 1, 0, today]],
     devices: [['25020200009', 'Computer', 10], ['25020200009', 'Smart TV', 1, 1, 0, 0]],
-    internet: [['25020200009', 'Yes', 'Broadband', 'Jio', 'Working', 1, 50, 'No', '02-10-2026'], ['25020200009', 'Yes', '4G/5G Router', 'Airtel', 'Intermittent']],
+    internet: [['25020200009', 'Yes', '1-Broadband/Leased Line', 'Jio', 'Working', 1, 50, 'No', '02-10-2026'], ['25020200009', 'Yes', '2-USB Modem/dongle/Portable Hotspot', 'Airtel', 'Intermittent']],
     staff: [['25020200009', '', 'Computer Teacher', 'Vacant']],
     inspections: [['25020200009', '01-10-2026', 'CRC Daman', 'Internet', '', '', 'Router dead', 'T-55', '', 'Open']],
   });
@@ -274,7 +274,7 @@ test('audit: logins, failed logins and approvals are recorded; auditor can read 
 test('masters: meta, block rename keeps schools mapped, academic year format', async () => {
   const meta = (await api.get('/api/masters/meta').set(auth(S.tcha))).body;
   assert.equal(meta.academicYear, YEAR);
-  assert.ok(meta.enums.connectionType.includes('AirFiber'));
+  assert.ok(meta.enums.connectionType.includes('1-Broadband/Leased Line'));
   const blk = await Block.findOne({ name: 'Khanvel' });
   assert.equal((await api.put(`/api/masters/blocks/${blk._id}`).set(auth(S.admin1)).send({ name: 'Khanvel Block' })).status, 200);
   assert.equal((await School.findById(S.B._id)).block, 'Khanvel Block');

@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
+const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const env = require('./config/env');
 const { protect, allow } = require('./middleware/auth');
@@ -42,6 +43,21 @@ app.use(compression());
 if (env.NODE_ENV !== 'test') app.use(morgan(env.isProd ? 'combined' : 'dev'));
 app.use(express.json({ limit: '2mb' }));
 
+// General API rate limit per IP (the login route has its own, stricter one). Generous, because a whole
+// school lab can share one public IP. Health checks are exempt so uptime monitors never get blocked.
+app.use('/api', rateLimit({
+  windowMs: 60 * 1000,
+  limit: env.API_RATE_LIMIT,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: (req) => env.NODE_ENV === 'test' || req.path === '/health',
+  message: { message: 'Too many requests. Please wait a minute and try again.' },
+}));
+
+// Personal/government data must not be kept in browser or proxy caches (shared lab PCs).
+// Routes that serve images set their own private cache header afterwards.
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
 app.get('/api/health', (req, res) => {
   const ok = mongoose.connection.readyState === 1;
   res.status(ok ? 200 : 503).json({ ok, db: ok ? 'up' : 'down', uptime: Math.round(process.uptime()) });
@@ -60,6 +76,7 @@ app.use('/api/submissions', protect, require('./routes/submissions'));
 app.use('/api/inspections', protect, require('./routes/inspections'));
 app.use('/api/reports', protect, require('./routes/reports'));
 app.use('/api/audit', protect, require('./routes/audit'));
+app.use('/api/lab-status', protect, require('./routes/labStatus'));
 app.use('/api/notifications', protect, require('./routes/notifications'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'Not found' }));
 
@@ -76,7 +93,7 @@ app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError)
     return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (images/PDF max 5 MB, Excel max 10 MB)'
-      : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? 'Too many files (maximum 5)' : 'Invalid upload' });
+      : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? 'Too many files attached (maximum 5 per upload, 20 photos per complaint)' : 'Invalid upload' });
   if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request is too large' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON' });
   if (err.code === 11000) {

@@ -28,11 +28,10 @@ const inspectionSchema = new mongoose.Schema(
 inspectionSchema.index({ school: 1, inspectionDate: -1 });
 inspectionSchema.index({ status: 1 });
 
-inspectionSchema.pre('save', async function (next) {
-  if (this.refNo) return next();
+inspectionSchema.pre('save', async function () {
+  if (this.refNo) return;
   const year = new Date().getFullYear();
   this.refNo = `INS-${year}-${String(await Counter.next(`inspection-${year}`)).padStart(5, '0')}`;
-  next();
 });
 
 module.exports = mongoose.model('Inspection', inspectionSchema);

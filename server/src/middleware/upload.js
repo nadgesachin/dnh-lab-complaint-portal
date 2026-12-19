@@ -3,15 +3,24 @@ const multer = require('multer');
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // Kept in memory (max 5 MB), validated, then stored in GridFS - nothing touches the local disk.
+const imageFilter = (req, file, cb) => {
+  if (TYPES.includes(file.mimetype)) return cb(null, true);
+  const err = new Error('Only JPG, PNG or WEBP images are allowed');
+  err.status = 400;
+  cb(err);
+};
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 10 },
-  fileFilter: (req, file, cb) => {
-    if (TYPES.includes(file.mimetype)) return cb(null, true);
-    const err = new Error('Only JPG, PNG or WEBP images are allowed');
-    err.status = 400;
-    cb(err);
-  },
+  fileFilter: imageFilter,
+});
+
+// Multi-device complaint: one optional photo per device (field photo_<index>), up to 20 photos
+const MAX_BATCH_PHOTOS = 20;
+const batchUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: MAX_BATCH_PHOTOS, fields: 10 },
+  fileFilter: imageFilter,
 });
 
 // The browser-supplied MIME type can be faked; check the actual file signature.
@@ -37,4 +46,4 @@ const evidenceUpload = multer({
 });
 const sniffEvidence = (buf) => sniff(buf) || (buf && buf.subarray(0, 5).toString() === '%PDF-' ? 'application/pdf' : null);
 
-module.exports = { upload, sniff, evidenceUpload, sniffEvidence };
+module.exports = { upload, batchUpload, MAX_BATCH_PHOTOS, sniff, evidenceUpload, sniffEvidence };

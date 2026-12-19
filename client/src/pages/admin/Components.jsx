@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import api, { errMsg } from '../../api/client';
 import Modal from '../../components/Modal';
+import ExcelTools from '../../components/ExcelTools';
 import { useToast } from '../../context/ToastContext';
 
 export default function Components() {
@@ -30,7 +31,10 @@ export default function Components() {
     <div className="page">
       <div className="page-head">
         <div><h1>Lab Components</h1><p className="muted">Equipment types teachers can raise complaints for</p></div>
-        <button className="btn btn-primary" onClick={() => { setErr(''); setEdit({ name: '', description: '', isActive: true }); }}><Plus size={18} /> Add Component</button>
+        <div className="head-actions">
+          <ExcelTools exportUrl="/components/export" exportName="lab-components.xlsx" importUrl="/components/import" what="components" onImported={load} />
+          <button className="btn btn-primary" onClick={() => { setErr(''); setEdit({ name: '', description: '', isActive: true }); }}><Plus size={18} /> Add Component</button>
+        </div>
       </div>
       <section className="card">
         <div className="table-wrap">

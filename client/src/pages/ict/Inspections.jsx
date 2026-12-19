@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus, Search, Paperclip, FileText, Trash2, Eye } from 'lucide-react';
 import api, { errMsg } from '../../api/client';
 import Modal from '../../components/Modal';
+import ExcelTools from '../../components/ExcelTools';
 import Pagination from '../../components/Pagination';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -109,7 +110,10 @@ export default function Inspections() {
     <div className="page">
       <div className="page-head">
         <div><h1>Inspections & Repairs</h1><p className="muted">Inspection findings, faults, repair follow-up and evidence</p></div>
-        {editor && <button className="btn btn-primary" onClick={() => startEdit(null)}><Plus size={18} /> Record Inspection</button>}
+        <div className="head-actions">
+          {user.role !== 'teacher' && <ExcelTools exportUrl="/inspections/export" exportName="inspections.xlsx" exportParams={Object.fromEntries(params)} />}
+          {editor && <button className="btn btn-primary" onClick={() => startEdit(null)}><Plus size={18} /> Record Inspection</button>}
+        </div>
       </div>
 
       <div className="card filters-inline ict-filters">

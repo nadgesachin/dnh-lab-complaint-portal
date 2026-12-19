@@ -13,6 +13,8 @@ const env = {
   UPLOAD_DIR: process.env.UPLOAD_DIR || require('path').join(__dirname, '..', '..', 'uploads'),
   TRUST_PROXY: process.env.TRUST_PROXY || '0',
   LOGIN_RATE_LIMIT: Number(process.env.LOGIN_RATE_LIMIT) || 10,
+  // Requests per minute per IP for the whole API
+  API_RATE_LIMIT: Number(process.env.API_RATE_LIMIT) || 600,
   VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY || '',
   VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || '',
   VAPID_SUBJECT: process.env.VAPID_SUBJECT || 'mailto:admin@example.com',

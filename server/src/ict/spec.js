@@ -31,6 +31,11 @@ const ENUMS = {
 
 // Schools in these states count as "active" in UT totals (Merged / Closed do not).
 const ACTIVE_STATUSES = ['Active', 'Upgraded', 'Downgraded'];
+// Older records/clients use "Closed"; still accepted by the API and the model, but not offered in dropdowns.
+const LEGACY_SCHOOL_STATUSES = ['Closed'];
+const SCHOOL_STATUSES = [...ENUMS.schoolStatus, ...LEGACY_SCHOOL_STATUSES];
+// "Other" connection types that need a description
+const OTHER_CONNECTION = (t) => t === 'Other' || /any other/i.test(t || '');
 // A staff member counts as "available" only while actually in position.
 const STAFF_ACTIVE = ['In Position', 'On Leave'];
 const INTERNET_CONNECTED = ['Working', 'Intermittent'];
@@ -209,6 +214,7 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
   req('lab', 'electricity', l.electricity, 'Electricity status');
   oneOfErr('lab', 'electricity', l.electricity, ENUMS.electricity, 'Electricity status');
   oneOfErr('lab', 'furniture', l.furniture, ENUMS.furniture, 'Furniture status');
+  dateErr('lab', 'verificationDate', l.verificationDate, 'Lab verification date');
   if (l.powerBackup.includes('None') && l.powerBackup.length > 1) add('lab', 'powerBackup', 'Power backup cannot be "None" together with other options');
 
   // C. Computers: mutually exclusive statuses must add up to the total
@@ -227,6 +233,8 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
   }
   if (ok(c.total) && ok(c.desktop) && ok(c.laptop) && c.desktop + c.laptop !== c.total)
     add('computers', 'desktop', `Desktop (${c.desktop}) + Laptop (${c.laptop}) must equal Total computers (${c.total})`);
+
+  dateErr('computers', 'verificationDate', c.verificationDate, 'Computers verification date');
 
   // D. Smart TV / IFP / Projector (one row per category, never combined)
   const seen = new Set();
@@ -255,6 +263,7 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
   // E. Internet
   const n = data.internet;
   req('internet', 'available', n.available, 'Internet available');
+  dateErr('internet', 'verifiedDate', n.verifiedDate, 'Internet verification date');
   if (n.available === 'No' && n.connections.some((x) => x.type && x.type !== 'No Connection'))
     add('internet', 'connections', 'Internet is marked "No", so remove the connection rows (connection type is "No Connection")');
   if (n.available === 'Yes') {
@@ -264,7 +273,7 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
       req('internet', f('type'), x.type, `${lbl}: connection type`);
       oneOfErr('internet', f('type'), x.type, ENUMS.connectionType, `${lbl}: connection type`);
       if (x.type === 'No Connection') add('internet', f('type'), `${lbl}: "No Connection" cannot be used when internet is available`);
-      if (x.type === 'Other' && !x.typeOther) add('internet', f('typeOther'), `${lbl}: please describe the "Other" connection type`);
+      if (OTHER_CONNECTION(x.type) && !x.typeOther) add('internet', f('typeOther'), `${lbl}: please describe the "Other" connection type`);
       req('internet', f('provider'), x.provider, `${lbl}: service provider`);
       oneOfErr('internet', f('provider'), x.provider, ENUMS.isp, `${lbl}: service provider`);
       req('internet', f('status'), x.status, `${lbl}: connection status`);
@@ -277,6 +286,7 @@ function validate(data, { blocks = [], today = todayIST() } = {}) {
 
   // F. Staff
   const st = data.staff;
+  dateErr('staff', 'verifiedDate', st.verifiedDate, 'Staff verification date');
   st.members.forEach((x, i) => {
     const f = (k) => `staff.members.${i}.${k}`, lbl = `Staff row ${i + 1}`;
     req('staff', f('role'), x.role, `${lbl}: role / designation`);
@@ -306,4 +316,4 @@ function draftProblems(data) {
   return validate(data).filter((e) => !/is required|Please tick|Add at least one/.test(e.message) && !/must equal|= \d+, but/.test(e.message));
 }
 
-module.exports = { toISODate: date, ENUMS, ACTIVE_STATUSES, STAFF_ACTIVE, INTERNET_CONNECTED, sanitize, validate, draftProblems, derive, isValidDate, todayIST, MOBILE, UDISE, EMAIL };
+module.exports = { toISODate: date, ENUMS, ACTIVE_STATUSES, SCHOOL_STATUSES, STAFF_ACTIVE, INTERNET_CONNECTED, sanitize, validate, draftProblems, derive, isValidDate, todayIST, MOBILE, UDISE, EMAIL };

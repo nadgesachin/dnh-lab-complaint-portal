@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Pencil, Trash2, Search, Copy } from 'lucide-react';
 import api, { errMsg } from '../../api/client';
 import Modal from '../../components/Modal';
+import ExcelTools from '../../components/ExcelTools';
 import LoadError from '../../components/LoadError';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -33,6 +35,13 @@ export default function Users() {
   const [err, setErr] = useState('');
   const [issued, setIssued] = useState(null);
 
+  const [params, setParams] = useSearchParams();
+  // Quick action from the admin home: /users?new=1 opens the "Add User" form
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    setEdit({ ...EMPTY, password: genPassword() });
+    const p = new URLSearchParams(params); p.delete('new'); setParams(p, { replace: true });
+  }, []); // eslint-disable-line
   const load = () => { setError(''); api.get('/users').then((r) => setRows(r.data)).catch((e) => setError(errMsg(e))); };
   useEffect(() => { load(); api.get('/schools').then((r) => setSchools(r.data)).catch(() => {}); }, []);
 
@@ -64,7 +73,10 @@ export default function Users() {
     <div className="page">
       <div className="page-head">
         <div><h1>Users & Roles</h1><p className="muted">Create logins and control who can see and change what</p></div>
-        <button className="btn btn-primary" onClick={() => { setErr(''); setEdit({ ...EMPTY, password: genPassword() }); }}><Plus size={18} /> Add User</button>
+        <div className="head-actions">
+          <ExcelTools exportUrl="/users/export" exportName="users.xlsx" importUrl="/users/import" what="users" onImported={load} />
+          <button className="btn btn-primary" onClick={() => { setErr(''); setEdit({ ...EMPTY, password: genPassword() }); }}><Plus size={18} /> Add User</button>
+        </div>
       </div>
       <div className="status-tabs">
         <button className={`chip ${!roleF ? 'active' : ''}`} onClick={() => setRoleF('')}>All <b>{rows?.length || 0}</b></button>

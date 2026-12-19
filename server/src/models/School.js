@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ENUMS, ACTIVE_STATUSES } = require('../ict/spec');
+const { ENUMS, ACTIVE_STATUSES, SCHOOL_STATUSES } = require('../ict/spec');
 
 // School master (requirement 6.1). UDISE+ code is the common key across every sheet/record.
 const schoolSchema = new mongoose.Schema(
@@ -13,7 +13,7 @@ const schoolSchema = new mongoose.Schema(
     address: { type: String, trim: true, maxlength: 300 },
     category: { type: String, enum: ['', ...ENUMS.category], default: '' },
     management: { type: String, enum: ['', ...ENUMS.management], default: '' },
-    status: { type: String, enum: ENUMS.schoolStatus, default: 'Active' },
+    status: { type: String, enum: SCHOOL_STATUSES, default: 'Active' },
     principalName: { type: String, trim: true, maxlength: 100 }, // Head of School
     contactNumber: { type: String, trim: true, maxlength: 15 }, // official mobile
     email: { type: String, trim: true, lowercase: true, maxlength: 120 },
@@ -32,9 +32,8 @@ schoolSchema.index({ udiseCode: 1 }, { unique: true, partialFilterExpression: { 
 schoolSchema.index({ name: 1 });
 schoolSchema.index({ district: 1, block: 1 });
 
-schoolSchema.pre('validate', function (next) {
+schoolSchema.pre('validate', function () {
   if (this.isModified('status') || this.isNew) this.isActive = ACTIVE_STATUSES.includes(this.status);
-  next();
 });
 
 module.exports = mongoose.model('School', schoolSchema);

@@ -2,6 +2,8 @@ const router = require('express').Router();
 const Notification = require('../models/Notification');
 const PushSubscription = require('../models/PushSubscription');
 const push = require('../push');
+const User = require('../models/User');
+const { audit } = require('../ict/audit');
 const { asyncH, isId, str } = require('../utils');
 
 // Every query is scoped to req.user — users only ever see their own notifications.
@@ -36,14 +38,17 @@ router.post('/read-all', asyncH(async (req, res) => {
 
 router.post('/broadcast', asyncH(async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ message: 'Forbidden' });
-  const title = str(req.body?.title) || 'DNH ICT Announcement';
-  const body = str(req.body?.message);
+  // Same limits as the Notification model, so a long message is trimmed instead of failing with a 500
+  const title = (str(req.body?.title) || 'DNH ICT Announcement').slice(0, 150);
+  const body = str(req.body?.message).slice(0, 500);
   if (!body) return res.status(400).json({ message: 'Message is required' });
-  const User = require('../models/User');
-  const teachers = await User.find({ role: 'teacher', isActive: { $ne: false } }).select('_id').lean();
+  const teachers = await User.find({ role: 'teacher', isActive: true }).select('_id').lean();
   if (teachers.length) {
     await Notification.insertMany(teachers.map((t) => ({ user: t._id, type: 'announcement', title, message: body, link: '/teacher' })));
+    push.sendToUsers(teachers.map((t) => t._id), { title, body, url: '/teacher', tag: 'announcement' })
+      .catch((e) => console.error('broadcast push failed:', e.message));
   }
+  await audit(req, { action: 'create', entity: 'Notification', summary: `Broadcast "${title}" to ${teachers.length} school user(s)` });
   res.json({ sent: teachers.length });
 }));
 

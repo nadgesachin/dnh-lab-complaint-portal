@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FilePlus2, ClipboardList, Clock, Wrench, CheckCircle2, XCircle, MonitorCheck, School } from 'lucide-react';
+import { FilePlus2, Clock, CheckCircle2, XCircle, MonitorCheck, School, Tv } from 'lucide-react';
 import { SubBadge } from '../../ict/ui';
 import api, { errMsg } from '../../api/client';
 import LoadError from '../../components/LoadError';
 import { useAuth } from '../../context/AuthContext';
-import StatusBadge from '../../components/StatusBadge';
 import ComplaintDetail from '../../components/ComplaintDetail';
-import { fmtDateTime } from '../../components/format';
+import RequestCard from '../../components/RequestCard';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -15,22 +14,25 @@ export default function TeacherDashboard() {
   const [sel, setSel] = useState(null);
   const [error, setError] = useState('');
   const [ict, setIct] = useState(null);
+  const [recent, setRecent] = useState([]);
+  const [lab, setLab] = useState(undefined);
   const sid = user.school?.id;
   const load = () => {
     setError('');
     api.get('/dashboard').then((r) => setD(r.data)).catch((e) => setError(errMsg(e)));
+    api.get('/complaints/requests', { params: { limit: 3 } }).then((r) => setRecent(r.data.items)).catch(() => {});
+    api.get('/lab-status/mine').then((r) => setLab(r.data.entry)).catch(() => {});
     if (sid) api.get(`/submissions/school/${sid}`).then((r) => setIct(r.data)).catch(() => {});
   };
   useEffect(load, []); // eslint-disable-line
   if (error) return <LoadError message={error} onRetry={load} />;
   if (!d) return <div className="page-loading">Loading…</div>;
 
-  const cards = [
-    { label: 'My Complaints', value: d.complaints, icon: ClipboardList, tone: 'sky' },
-    { label: 'Pending', value: d.status.Pending, icon: Clock, tone: 'amber' },
-    { label: 'In Progress', value: d.status['In Progress'], icon: Wrench, tone: 'blue' },
-    { label: 'Resolved', value: d.status.Resolved, icon: CheckCircle2, tone: 'green' },
-    { label: 'Rejected', value: d.status.Rejected, icon: XCircle, tone: 'red' },
+  // Kept to three simple numbers: what is still open, what got fixed, what was turned down
+  const summary = [
+    { label: 'Open', value: d.status.Pending + d.status['In Progress'], icon: Clock, tone: 'amber', to: '/teacher/complaints?status=Open' },
+    { label: 'Repaired', value: d.status.Resolved, icon: CheckCircle2, tone: 'green', to: '/teacher/complaints?status=Closed' },
+    { label: 'Rejected', value: d.status.Rejected, icon: XCircle, tone: 'red', to: '/teacher/complaints?status=Closed' },
   ];
 
   return (
@@ -39,10 +41,23 @@ export default function TeacherDashboard() {
         <div>
           <h1>Namaste, {user.name.split(' ')[0]} 👋</h1>
           <p className="muted">{user.school?.name}{user.school?.udiseCode ? ` · UDISE ${user.school.udiseCode}` : ''}</p>
-          <p>Is something not working in your computer lab? Register a complaint and track it here.</p>
+          <p>Computers, printers or Smart TVs not working? Report all of them in one complaint and track each one here.</p>
         </div>
-        <Link to="/teacher/new" className="btn btn-primary btn-lg"><FilePlus2 size={20} /> Register New Complaint</Link>
+        <Link to="/teacher/new" className="btn btn-primary btn-lg"><FilePlus2 size={20} /> Report a Problem</Link>
       </div>
+
+      {lab !== undefined && (
+        <section className={`card ict-card ${lab ? 'ict-approved' : 'ict-not-started'}`}>
+          <div className="ict-card-icon"><Tv size={28} /></div>
+          <div className="ict-card-body">
+            <h3>Lab Status: Computers &amp; Smart TV</h3>
+            <p className="muted">{lab ? 'Submitted. You can update it if anything changes.' : 'Please fill how many computers and Smart TVs are working in your school.'}</p>
+          </div>
+          <div className="ict-card-actions">
+            <Link to="/teacher/lab-status" className="btn btn-primary">{lab ? 'View / Edit' : 'Fill now'}</Link>
+          </div>
+        </section>
+      )}
 
       {ict && (
         <section className={`card ict-card ict-${ict.status.replace(' ', '-').toLowerCase()}`}>
@@ -64,35 +79,23 @@ export default function TeacherDashboard() {
         </section>
       )}
 
-      <div className="stat-grid">
-        {cards.map(({ label, value, icon: Icon, tone }) => (
-          <Link key={label} to={label === 'My Complaints' ? '/teacher/complaints' : `/teacher/complaints?status=${encodeURIComponent(label)}`} className={`stat stat-${tone}`}>
-            <div className="stat-icon"><Icon size={26} /></div>
-            <div><div className="stat-label">{label}</div><div className="stat-value">{value}</div></div>
-          </Link>
-        ))}
-      </div>
+      {d.complaints > 0 && (
+        <div className="summary-strip" aria-label="My complaints summary">
+          {summary.map(({ label, value, icon: Icon, tone, to }) => (
+            <Link key={label} to={to} className={`summary-item tone-${tone}`}>
+              <Icon size={20} /><b>{value}</b><span>{label}</span>
+            </Link>
+          ))}
+        </div>
+      )}
 
-      <section className="card">
-        <div className="card-head"><h3>Recent Complaints</h3><Link to="/teacher/complaints" className="link">View all →</Link></div>
-        {d.recent.length === 0 ? (
-          <p className="empty">You haven't registered any complaints yet.</p>
-        ) : (
-          <ul className="complaint-list">
-            {d.recent.map((c) => (
-              <li key={c._id} onClick={() => api.get(`/complaints/${c._id}`).then((r) => setSel(r.data)).catch(() => {})}>
-                <div>
-                  <div className="cl-top"><span className="mono">{c.complaintId}</span> · <b>{c.component?.name}</b></div>
-                  <div className="muted small">{fmtDateTime(c.createdAt)}</div>
-                  <div className="truncate">{c.description}</div>
-                </div>
-                <StatusBadge status={c.status} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      {sel && <ComplaintDetail complaint={sel} onClose={() => setSel(null)} />}
+      <div className="card-head plain"><h3>Recent Complaints</h3><Link to="/teacher/complaints" className="link">View all →</Link></div>
+      {recent.length === 0 ? (
+        <section className="card"><p className="empty">You haven't reported any problem yet.</p></section>
+      ) : recent.map((r) => (
+        <RequestCard key={r.requestNo || r.complaints[0]?._id} request={r} compact onOpen={(c) => api.get(`/complaints/${c._id}`).then((x) => setSel(x.data)).catch(() => setSel(c))} />
+      ))}
+      {sel && <ComplaintDetail complaint={sel} onClose={() => setSel(null)} onUpdated={load} />}
     </div>
   );
 }

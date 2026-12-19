@@ -42,6 +42,9 @@ router.put('/blocks/:id', allow('admin'), asyncH(async (req, res) => {
   const before = b.toObject();
   const name = str(req.body?.name);
   if (name && name !== b.name) {
+    if (name.length > 100) return res.status(400).json({ message: 'Block name is too long (max 100 characters)' });
+    if (await Block.exists({ district: b.district, name, _id: { $ne: b._id } }))
+      return res.status(409).json({ message: `Block "${name}" already exists in ${b.district}` });
     // Renaming keeps every school (and operator) on that block attached to it
     await School.updateMany({ district: b.district, block: b.name }, { $set: { block: name } });
     await require('../models/User').updateMany({ district: b.district, block: b.name }, { $set: { block: name } });

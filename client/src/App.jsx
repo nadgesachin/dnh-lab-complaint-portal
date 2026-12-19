@@ -7,8 +7,10 @@ import ForceChangePassword from './pages/ForceChangePassword';
 import TeacherDashboard from './pages/teacher/Dashboard';
 import NewComplaint from './pages/teacher/NewComplaint';
 import MyComplaints from './pages/teacher/MyComplaints';
+import LabStatusForm from './pages/labstatus/LabStatusForm';
 
 // Office pages are loaded on demand so school users on phones download less
+const AdminHome = lazy(() => import('./pages/admin/Home'));
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
 const AdminComplaints = lazy(() => import('./pages/admin/Complaints'));
 const Components = lazy(() => import('./pages/admin/Components'));
@@ -23,6 +25,8 @@ const Users = lazy(() => import('./pages/ict/Users'));
 const Masters = lazy(() => import('./pages/ict/Masters'));
 const Audit = lazy(() => import('./pages/ict/Audit'));
 const CCTVQuote = lazy(() => import('./pages/cctv/CCTVQuote'));
+const DataTools = lazy(() => import('./pages/admin/DataTools'));
+const LabStatusAdmin = lazy(() => import('./pages/labstatus/LabStatusAdmin'));
 
 const OFFICE = ['admin', 'operator', 'viewer', 'auditor'];
 const ALL = [...OFFICE, 'teacher'];
@@ -53,8 +57,16 @@ function NotFound() {
 }
 
 export default function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, offline, retry, logout } = useAuth();
   if (loading) return <div className="page-loading">Loading…</div>;
+  if (offline && !user) return (
+    <div className="fullpage-msg">
+      <h2>Cannot reach the server</h2>
+      <p className="muted">Please check your internet connection. The server may also be starting up, which can take up to a minute.</p>
+      <button className="btn btn-primary" onClick={retry}>Try again</button>
+      <button className="btn btn-light mt" onClick={logout}>Log in with a different account</button>
+    </div>
+  );
   const r = (roles, el) => <Only roles={roles}>{el}</Only>;
   return (
     <Routes>
@@ -73,6 +85,8 @@ export default function App() {
         <Route path="/users" element={r(['admin'], <Users />)} />
         <Route path="/masters" element={r(['admin'], <Masters />)} />
         <Route path="/audit" element={r(['admin', 'auditor'], <Audit />)} />
+        <Route path="/data-tools" element={r(['admin'], <DataTools />)} />
+        <Route path="/home" element={r(['admin'], <AdminHome />)} />
         <Route path="/admin" element={r(['admin'], <AdminDashboard />)} />
         <Route path="/admin/complaints" element={r(['admin'], <AdminComplaints />)} />
         <Route path="/admin/components" element={r(['admin'], <Components />)} />
@@ -80,6 +94,8 @@ export default function App() {
         <Route path="/admin/teachers" element={<Navigate to="/users" replace />} />
         <Route path="/teacher" element={r(['teacher'], <TeacherDashboard />)} />
         <Route path="/teacher/new" element={r(['teacher'], <NewComplaint />)} />
+        <Route path="/teacher/lab-status" element={r(['teacher'], <LabStatusForm />)} />
+        <Route path="/lab-status" element={r(OFFICE, <LabStatusAdmin />)} />
         <Route path="/teacher/complaints" element={r(['teacher'], <MyComplaints />)} />
       </Route>
       <Route path="*" element={<NotFound />} />

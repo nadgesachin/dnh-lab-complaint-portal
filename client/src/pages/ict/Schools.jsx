@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Search, Upload, FileDown, ChevronRight } from 'lu
 import { parseCsv, rowsToSchools, SCHOOL_TEMPLATE } from '../../components/csv';
 import api, { errMsg } from '../../api/client';
 import Modal from '../../components/Modal';
+import ExcelTools from '../../components/ExcelTools';
 import LoadError from '../../components/LoadError';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -28,6 +29,12 @@ export default function Schools() {
   const [imp, setImp] = useState(null);
   const isAdmin = user.role === 'admin';
   const canEdit = ['admin', 'operator'].includes(user.role);
+  // Quick action from the admin home: /schools?new=1 opens the "Add School" form
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    setEdit({ ...EMPTY });
+    const p = new URLSearchParams(params); p.delete('new'); setParams(p, { replace: true });
+  }, []); // eslint-disable-line
   const f = { district: params.get('district') || '', block: params.get('block') || '', category: params.get('category') || '', status: params.get('status') || '' };
   const setF = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); if (k === 'district') p.delete('block'); setParams(p, { replace: true }); };
 
@@ -79,11 +86,15 @@ export default function Schools() {
     <div className="page">
       <div className="page-head">
         <div><h1>School Master</h1><p className="muted">{rows ? `${rows.length} schools` : 'Loading…'}{user.role === 'operator' ? ` in ${user.district}${user.block ? ` / ${user.block}` : ''}` : ''}</p></div>
-        {isAdmin && (
+        {isAdmin ? (
           <div className="head-actions">
-            <button className="btn btn-light" onClick={() => setImp({})}><Upload size={18} /> Import CSV</button>
+            <ExcelTools exportUrl="/schools/export" exportName="schools.xlsx" exportParams={Object.fromEntries(Object.entries(f).filter(([, v]) => v))}
+              importUrl="/schools/import" what="schools" onImported={load} />
+            <button className="btn btn-light" onClick={() => setImp({})}><Upload size={18} /> Quick CSV import</button>
             <button className="btn btn-primary" onClick={() => { setErr(''); setEdit({ ...EMPTY }); }}><Plus size={18} /> Add School</button>
           </div>
+        ) : (
+          <div className="head-actions"><ExcelTools exportUrl="/schools/export" exportName="schools.xlsx" exportParams={Object.fromEntries(Object.entries(f).filter(([, v]) => v))} /></div>
         )}
       </div>
       <section className="card">

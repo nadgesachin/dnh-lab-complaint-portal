@@ -10,9 +10,20 @@ const Submission = require('../models/Submission');
 const Setting = require('../models/Setting');
 const { allow } = require('../middleware/auth');
 const { asyncH, pick, isId, escapeRegex, str } = require('../utils');
-const { ENUMS, ACTIVE_STATUSES, MOBILE, EMAIL, derive } = require('../ict/spec');
+const { ENUMS, ACTIVE_STATUSES, SCHOOL_STATUSES, MOBILE, EMAIL, derive } = require('../ict/spec');
 const { schoolScope } = require('../ict/scope');
 const { audit, diff } = require('../ict/audit');
+const { xlsxUpload, sendSheet, readSheet } = require('../ict/sheet');
+
+// Same headers for Excel export and import
+const SHEET_COLUMNS = [
+  { key: 'udiseCode', header: 'UDISE Code', width: 14 }, { key: 'name', header: 'School Name', width: 40 }, { key: 'district', header: 'District' },
+  { key: 'block', header: 'Block' }, { key: 'village', header: 'Village' }, { key: 'address', header: 'Address', width: 30 },
+  { key: 'category', header: 'Category', width: 28 }, { key: 'management', header: 'Management', width: 24 }, { key: 'status', header: 'School Status' },
+  { key: 'principalName', header: 'Head of School', width: 24 }, { key: 'contactNumber', header: 'Official Mobile' }, { key: 'email', header: 'Official Email', width: 26 },
+  { key: 'dataEntryName', header: 'Data Entry Name', width: 22 }, { key: 'dataEntryDesignation', header: 'Data Entry Designation', width: 22 },
+  { key: 'dataEntryMobile', header: 'Data Entry Mobile' }, { key: 'latitude', header: 'Latitude' }, { key: 'longitude', header: 'Longitude' },
+];
 
 const FIELDS = ['name', 'udiseCode', 'district', 'block', 'village', 'address', 'category', 'management', 'status', 'principalName',
   'contactNumber', 'email', 'dataEntryName', 'dataEntryDesignation', 'dataEntryMobile', 'latitude', 'longitude'];
@@ -39,7 +50,7 @@ async function check(d, current = {}) {
   const m = { ...current, ...d };
   if (d.udiseCode && !/^\d{11}$/.test(d.udiseCode)) return 'UDISE+ code must be exactly 11 digits';
   if (d.district && !ENUMS.district.includes(d.district)) return 'Please select a valid district';
-  if (d.status && !ENUMS.schoolStatus.includes(d.status)) return 'Please select a valid school status';
+  if (d.status && !SCHOOL_STATUSES.includes(d.status)) return 'Please select a valid school status';
   if (d.category && !ENUMS.category.includes(d.category)) return 'Please select a valid school category';
   if (d.management && !ENUMS.management.includes(d.management)) return 'Please select a valid school management';
   for (const k of ['contactNumber', 'dataEntryMobile']) if (d[k] && !MOBILE.test(d[k])) return `${k === 'contactNumber' ? 'Official mobile' : 'Data entry contact mobile'} must be a valid 10-digit mobile number`;
@@ -59,6 +70,29 @@ function toUpdate(d) {
   for (const [k, v] of Object.entries(d)) (v === '' || v === undefined ? ($unset[k] = 1) : ($set[k] = v));
   for (const k of ['district', 'category', 'management']) if (k in $unset) { delete $unset[k]; $set[k] = ''; }
   return { ...(Object.keys($set).length && { $set }), ...(Object.keys($unset).length && { $unset }) };
+}
+
+const pickFilters = (q) => Object.fromEntries(['district', 'block', 'category', 'status'].map((k) => [k, str(q[k])]).filter(([, v]) => v));
+
+// Shared by the CSV (bulk) and Excel imports
+async function upsertSchools(items) {
+  let created = 0, updated = 0;
+  const errors = [];
+  for (const { row, data } of items) {
+    const d = clean(data);
+    for (const k of Object.keys(d)) if (d[k] === '' || d[k] === undefined) delete d[k];
+    try {
+      if (!d.name) throw new Error('School name is required');
+      const err = await check(d);
+      if (err) throw new Error(err);
+      const key = d.udiseCode ? { udiseCode: d.udiseCode } : { name: d.name };
+      const r = await School.updateOne(key, { $set: d }, { upsert: true, runValidators: true });
+      r.upsertedCount ? created++ : updated++;
+    } catch (e) {
+      errors.push({ row, udiseCode: d.udiseCode || '', message: e.errors ? Object.values(e.errors).map((x) => x.message).join('; ') : e.message });
+    }
+  }
+  return { created, updated, failed: errors.length, errors: errors.slice(0, 200) };
 }
 
 router.get('/', asyncH(async (req, res) => {
@@ -82,6 +116,24 @@ router.get('/', asyncH(async (req, res) => {
     ...s, teacherCount: tc[s._id] || 0, complaintCount: cc[s._id] || 0,
     submissionStatus: sm[s._id]?.status || 'Not Started', approvedAt: sm[s._id]?.approvedAt, verifiedOn: sm[s._id]?.verifiedOn,
   })));
+}));
+
+// Excel export of the school master (every role, within its own scope)
+router.get('/export', allow('admin', 'operator', 'viewer', 'auditor'), asyncH(async (req, res) => {
+  const filter = { ...schoolScope(req.user) };
+  for (const k of ['district', 'block', 'category', 'status']) if (str(req.query[k])) filter[k] = str(req.query[k]);
+  const schools = await School.find(filter).sort({ district: 1, block: 1, name: 1 }).lean();
+  await audit(req, { action: 'export', entity: 'School', summary: `Exported school master (${schools.length} schools)` });
+  await sendSheet(res, req, { title: 'School Master', file: 'schools', columns: SHEET_COLUMNS, rows: schools, filters: pickFilters(req.query) });
+}));
+
+// Excel import (admin): same columns as the export. Upserts by UDISE code, or by exact name when UDISE is blank.
+router.post('/import', allow('admin'), xlsxUpload.single('file'), asyncH(async (req, res) => {
+  const rows = await readSheet(req.file, SHEET_COLUMNS);
+  if (!rows.length) return res.status(400).json({ message: 'The file has no data rows' });
+  const r = await upsertSchools(rows.map((x) => ({ row: x.row, data: x.data })));
+  await audit(req, { action: 'import', entity: 'School', summary: `Excel import: ${r.created} added, ${r.updated} updated, ${r.failed} failed` });
+  res.json(r);
 }));
 
 // School profile: master + latest approved ICT snapshot + workflow status + recent inspections/complaints
@@ -129,24 +181,9 @@ router.post('/bulk', allow('admin'), asyncH(async (req, res) => {
   const rows = Array.isArray(req.body?.schools) ? req.body.schools : null;
   if (!rows || !rows.length) return res.status(400).json({ message: 'No rows to import' });
   if (rows.length > 2000) return res.status(400).json({ message: 'Maximum 2000 rows per import' });
-  let created = 0, updated = 0;
-  const errors = [];
-  for (let i = 0; i < rows.length; i++) {
-    const d = clean(rows[i]);
-    for (const k of Object.keys(d)) if (d[k] === '' || d[k] === undefined) delete d[k];
-    try {
-      if (!d.name) throw new Error('School name is required');
-      const err = await check(d);
-      if (err) throw new Error(err);
-      const key = d.udiseCode ? { udiseCode: d.udiseCode } : { name: d.name };
-      const r = await School.updateOne(key, { $set: d }, { upsert: true, runValidators: true });
-      r.upsertedCount ? created++ : updated++;
-    } catch (e) {
-      errors.push({ row: i + 2, udiseCode: d.udiseCode || '', message: e.errors ? Object.values(e.errors).map((x) => x.message).join('; ') : e.message });
-    }
-  }
-  await audit(req, { action: 'import', entity: 'School', summary: `CSV import: ${created} added, ${updated} updated, ${errors.length} failed` });
-  res.json({ created, updated, failed: errors.length, errors: errors.slice(0, 100) });
+  const r = await upsertSchools(rows.map((data, i) => ({ row: i + 2, data })));
+  await audit(req, { action: 'import', entity: 'School', summary: `CSV import: ${r.created} added, ${r.updated} updated, ${r.failed} failed` });
+  res.json(r);
 }));
 
 router.put('/:id', allow('admin', 'operator'), asyncH(async (req, res) => {
@@ -160,7 +197,7 @@ router.put('/:id', allow('admin', 'operator'), asyncH(async (req, res) => {
   // An operator cannot move a school out of their own block
   if (req.user.role === 'operator' && req.user.block && d.block !== undefined && d.block !== req.user.block)
     return res.status(403).json({ message: 'You can only map schools to your own block' });
-  const school = await School.findByIdAndUpdate(req.params.id, toUpdate(d), { new: true, runValidators: true }).lean();
+  const school = await School.findByIdAndUpdate(req.params.id, toUpdate(d), { returnDocument: 'after', runValidators: true }).lean();
   const changes = diff(current, school, Object.keys(d));
   if (changes.length) await audit(req, { action: 'update', entity: 'School', entityId: school._id, school: school._id, summary: `Updated school ${school.name}`, changes });
   res.json(school);

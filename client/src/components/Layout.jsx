@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ClipboardList, School, Users, Cpu, LogOut, Menu, X, FilePlus2, KeyRound, Database, ClipboardCheck,
-  FileBarChart2, Settings2, History, MonitorCheck, PieChart,
+  FileBarChart2, Settings2, History, MonitorCheck, PieChart, FileSpreadsheet, Inbox, Tv,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NotificationProvider } from '../context/NotificationContext';
@@ -14,31 +14,35 @@ import { ROLE_LABEL } from '../ict/ui';
 
 // Sidebar items per role. `short` = label in the mobile bottom bar; `bottom` marks the (max 5) bottom-bar items.
 const I = {
+  home: { to: '/home', label: "Today's Work", short: 'Home', icon: Inbox },
   quotes: { to: '/cctv', label: 'CCTV Quotations', short: 'Quotes', icon: FilePlus2 },
-  dash: { to: '/dashboard', label: 'ICT Dashboard', short: 'Home', icon: LayoutDashboard },
+  dash: { to: '/dashboard', label: 'ICT Dashboard', short: 'Dashboard', icon: LayoutDashboard },
   schools: { to: '/schools', label: 'Schools', short: 'Schools', icon: School },
-  data: { to: '/data', label: 'Data Submissions', short: 'Data', icon: Database },
+  data: { to: '/data', label: 'School ICT Data', short: 'Data', icon: Database },
   insp: { to: '/inspections', label: 'Inspections & Repairs', short: 'Repairs', icon: ClipboardCheck },
   reports: { to: '/reports', label: 'Reports', short: 'Reports', icon: FileBarChart2 },
-  complaints: { to: '/admin/complaints', label: 'Complaints', short: 'Complaints', icon: ClipboardList },
+  complaints: { to: '/admin/complaints', label: 'Lab Complaints', short: 'Complaints', icon: ClipboardList },
   compOverview: { to: '/admin', label: 'Complaint Overview', short: 'Overview', icon: PieChart, end: true },
   components: { to: '/admin/components', label: 'Lab Components', short: 'Components', icon: Cpu },
   users: { to: '/users', label: 'Users & Roles', short: 'Users', icon: Users },
   masters: { to: '/masters', label: 'Masters', short: 'Masters', icon: Settings2 },
   audit: { to: '/audit', label: 'Audit Log', short: 'Audit', icon: History },
+  labStatus: { to: '/lab-status', label: 'Lab Status (PC & TV)', short: 'Lab Status', icon: Tv },
+  dataTools: { to: '/data-tools', label: 'Import / Export', short: 'Excel', icon: FileSpreadsheet },
 };
 const NAV = {
+  // Admin: daily work on top, dashboards in the middle, rarely used settings at the bottom
   admin: [
-    { title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports] },
-    { title: 'Lab Complaints', items: [I.compOverview, I.complaints, I.components] },
-    { title: 'Administration', items: [I.users, I.masters, I.audit] },
+    { items: [I.home, I.labStatus, I.complaints, I.data, I.insp, I.schools] },
+    { title: 'Dashboards & Reports', items: [I.dash, I.compOverview, I.reports] },
+    { title: 'Settings', items: [I.users, I.components, I.dataTools, I.masters, I.audit] },
   ],
-  operator: [{ title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
-  viewer: [{ title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports] }],
-  auditor: [{ title: 'ICT Lab & Smart TV', items: [I.dash, I.schools, I.data, I.insp, I.reports, I.audit] }],
+  operator: [{ title: 'ICT Lab & Smart TV', items: [I.labStatus, I.dash, I.schools, I.data, I.insp, I.reports] }],
+  viewer: [{ title: 'ICT Lab & Smart TV', items: [I.labStatus, I.dash, I.schools, I.data, I.insp, I.reports] }],
+  auditor: [{ title: 'ICT Lab & Smart TV', items: [I.labStatus, I.dash, I.schools, I.data, I.insp, I.reports, I.audit] }],
 };
 const BOTTOM = {
-  admin: [I.dash, I.schools, I.data, I.complaints, I.reports],
+  admin: [I.home, I.labStatus, I.complaints, I.data, I.schools],
   operator: [I.dash, I.schools, I.data, I.insp, I.reports],
   viewer: [I.dash, I.schools, I.data, I.insp, I.reports],
   auditor: [I.dash, I.data, I.insp, I.reports, I.audit],
@@ -49,8 +53,9 @@ function teacherNav(user) {
   const data = { to: `/data/${sid}`, label: 'School ICT Data', short: 'ICT Data', icon: MonitorCheck };
   const insp = { to: '/inspections', label: 'Inspections & Repairs', short: 'Repairs', icon: ClipboardCheck };
   const add = { to: '/teacher/new', label: 'New Complaint', short: 'New', icon: FilePlus2, primary: true };
+  const lab = { to: '/teacher/lab-status', label: 'Lab Status (PC & TV)', short: 'Lab Status', icon: Tv };
   const mine = { to: '/teacher/complaints', label: 'My Complaints', short: 'Complaints', icon: ClipboardList };
-  return { groups: [{ items: [home, data, insp] }, { title: 'Lab Complaints', items: [add, mine] }], bottom: [home, data, add, mine, insp] };
+  return { groups: [{ items: [home, lab, data, insp] }, { title: 'Lab Complaints', items: [add, mine] }], bottom: [home, lab, add, mine, data] };
 }
 
 export default function Layout() {

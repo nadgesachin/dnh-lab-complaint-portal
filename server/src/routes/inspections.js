@@ -9,6 +9,7 @@ const { asyncH, isId, str, escapeRegex } = require('../utils');
 const { ENUMS, isValidDate, todayIST } = require('../ict/spec');
 const { schoolScope, scopedSchoolIds, EDITORS } = require('../ict/scope');
 const { audit, diff } = require('../ict/audit');
+const { sendSheet } = require('../ict/sheet');
 const notify = require('../notify');
 
 const FIELDS = ['inspectionDate', 'inspectedBy', 'issueCategory', 'deviceCategory', 'quantityAffected', 'description', 'ticketNumber',
@@ -69,7 +70,7 @@ async function storeFiles(req) {
   return saved;
 }
 
-router.get('/', asyncH(async (req, res) => {
+async function listFilter(req) {
   const q = req.query;
   const filter = {};
   const ids = await scopedSchoolIds(req.user);
@@ -88,6 +89,30 @@ router.get('/', asyncH(async (req, res) => {
     filter.inspectionDate = { ...(str(q.from) && { $gte: str(q.from) }), ...(str(q.to) && { $lte: str(q.to) }) };
   const text = str(q.q).slice(0, 100);
   if (text) { const rx = new RegExp(escapeRegex(text), 'i'); filter.$or = [{ refNo: rx }, { description: rx }, { ticketNumber: rx }, { vendor: rx }, { inspectedBy: rx }]; }
+  return filter;
+}
+
+const SHEET_COLUMNS = [
+  { key: 'refNo', header: 'Ref No.', width: 16 }, { key: 'udise', header: 'UDISE Code', width: 14 }, { key: 'schoolName', header: 'School', width: 36 },
+  { key: 'district', header: 'District' }, { key: 'block', header: 'Block' }, { key: 'inspectionDate', header: 'Inspection Date' },
+  { key: 'inspectedBy', header: 'Inspected By', width: 24 }, { key: 'issueCategory', header: 'Issue Category' }, { key: 'deviceCategory', header: 'Device Category' },
+  { key: 'quantityAffected', header: 'Qty Affected' }, { key: 'description', header: 'Description', width: 40 }, { key: 'ticketNumber', header: 'Ticket No.' },
+  { key: 'actionTaken', header: 'Action Taken', width: 30 }, { key: 'status', header: 'Status' }, { key: 'vendor', header: 'Vendor' },
+  { key: 'resolutionDate', header: 'Resolution Date' }, { key: 'remarks', header: 'Remarks', width: 30 }, { key: 'evidenceCount', header: 'Evidence Files' },
+];
+
+router.get('/export', asyncH(async (req, res) => {
+  const filter = await listFilter(req);
+  const items = await Inspection.find(filter).populate('school', 'name udiseCode district block').sort({ inspectionDate: -1, createdAt: -1 }).limit(20000).lean();
+  const rows = items.map((x) => ({ ...x, udise: x.school?.udiseCode || '', schoolName: x.school?.name || '', district: x.school?.district || '',
+    block: x.school?.block || '', evidenceCount: (x.evidence || []).length }));
+  await audit(req, { action: 'export', entity: 'Inspection', summary: `Exported ${rows.length} inspection record(s)` });
+  await sendSheet(res, req, { title: 'Inspections & Repairs', file: 'inspections', columns: SHEET_COLUMNS, rows });
+}));
+
+router.get('/', asyncH(async (req, res) => {
+  const q = req.query;
+  const filter = await listFilter(req);
   const page = Math.max(1, parseInt(q.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(q.limit, 10) || 20));
   const [items, total] = await Promise.all([
@@ -109,7 +134,6 @@ router.get('/:id/evidence/:fileId', asyncH(async (req, res) => {
   const ins = await inScope(req, req.params.id);
   const f = ins?.evidence.find((e) => e.id === req.params.fileId);
   if (!f) return res.sendStatus(404);
-  res.setHeader('Cache-Control', 'private, max-age=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', `inline; filename="${f.name.replace(/[^\w.\- ]/g, '_')}"`);
   await sendImage(f.id, res);
@@ -159,7 +183,7 @@ router.post('/:id/evidence', allow(...EDITORS), evidenceUpload.array('evidence',
   if (!req.files?.length) return res.status(400).json({ message: 'Please choose a file' });
   if (ins.evidence.length + req.files.length > MAX_FILES) return res.status(400).json({ message: `Maximum ${MAX_FILES} evidence files per inspection` });
   const saved = await storeFiles(req);
-  const updated = await Inspection.findByIdAndUpdate(ins._id, { $push: { evidence: { $each: saved } }, $set: { updatedBy: req.user._id } }, { new: true });
+  const updated = await Inspection.findByIdAndUpdate(ins._id, { $push: { evidence: { $each: saved } }, $set: { updatedBy: req.user._id } }, { returnDocument: 'after' });
   await audit(req, { action: 'update', entity: 'Inspection', entityId: ins._id, school: ins.school, summary: `Added ${saved.length} evidence file(s) to ${ins.refNo}` });
   res.json(await updated.populate([{ path: 'school', select: 'name udiseCode district block' }, { path: 'createdBy updatedBy', select: 'name role' }]));
 }));
@@ -169,7 +193,7 @@ router.delete('/:id/evidence/:fileId', allow(...EDITORS), asyncH(async (req, res
   const f = ins?.evidence.find((e) => e.id === req.params.fileId);
   if (!f) return res.status(404).json({ message: 'File not found' });
   if (req.user.role === 'teacher' && ins.status === 'Closed') return res.status(409).json({ message: 'This record is closed' });
-  const updated = await Inspection.findByIdAndUpdate(ins._id, { $pull: { evidence: { id: f.id } }, $set: { updatedBy: req.user._id } }, { new: true });
+  const updated = await Inspection.findByIdAndUpdate(ins._id, { $pull: { evidence: { id: f.id } }, $set: { updatedBy: req.user._id } }, { returnDocument: 'after' });
   await deleteImage(f.id);
   await audit(req, { action: 'update', entity: 'Inspection', entityId: ins._id, school: ins.school, summary: `Removed evidence "${f.name}" from ${ins.refNo}` });
   res.json(await updated.populate([{ path: 'school', select: 'name udiseCode district block' }, { path: 'createdBy updatedBy', select: 'name role' }]));

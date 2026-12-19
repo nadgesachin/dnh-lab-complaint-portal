@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { School, Users, ClipboardList, Clock, Wrench, CheckCircle2, XCircle } from 'lucide-react';
+import { School, Users, ClipboardList, Clock, Wrench, CheckCircle2, XCircle, Megaphone } from 'lucide-react';
+import Modal from '../../components/Modal';
+import { useToast } from '../../context/ToastContext';
 import api, { errMsg } from '../../api/client';
 import LoadError from '../../components/LoadError';
 import StatusBadge from '../../components/StatusBadge';
@@ -9,6 +11,7 @@ import { fmtDateTime } from '../../components/format';
 export default function AdminDashboard() {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
+  const [announce, setAnnounce] = useState(false);
   const load = () => { setError(''); api.get('/dashboard').then((r) => setD(r.data)).catch((e) => setError(errMsg(e))); };
   useEffect(load, []);
   if (error) return <LoadError message={error} onRetry={load} />;
@@ -30,7 +33,9 @@ export default function AdminDashboard() {
     <div className="page">
       <div className="page-head">
         <div><h1>Complaint Overview</h1><p className="muted">Computer lab complaints raised by schools</p></div>
+        <button className="btn btn-primary" onClick={() => setAnnounce(true)}><Megaphone size={18} /> Send announcement</button>
       </div>
+      {announce && <AnnouncementModal onClose={() => setAnnounce(false)} />}
 
       <div className="stat-grid">
         {cards.map(({ label, value, icon: Icon, tone, to }) => (
@@ -92,5 +97,37 @@ export default function AdminDashboard() {
         </div>
       </section>
     </div>
+  );
+}
+
+// Message to every active school user (in-app bell + phone/desktop push where enabled)
+export function AnnouncementModal({ onClose }) {
+  const toast = useToast();
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    if (!message.trim()) return toast('Please write the message', 'error');
+    if (!window.confirm('Send this announcement to all school users?')) return;
+    setBusy(true);
+    try {
+      const { data } = await api.post('/notifications/broadcast', { title: title.trim(), message: message.trim() });
+      toast(`Announcement sent to ${data.sent} school user(s)`);
+      onClose();
+    } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title="Send announcement to schools" onClose={onClose}
+      footer={<><button className="btn btn-light" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send'}</button></>}>
+      <div className="form">
+        <label className="field"><span>Title</span>
+          <input maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="DNH ICT Announcement" /></label>
+        <label className="field"><span>Message *</span>
+          <textarea rows={5} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
+            placeholder="e.g. Please submit the ICT lab data for 2026-27 by 31 December." />
+          <small className="muted right">{message.length}/500</small></label>
+      </div>
+    </Modal>
   );
 }

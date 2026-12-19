@@ -20,6 +20,11 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     mustChangePassword: { type: Boolean, default: false }, // set true explicitly when admin issues a password
     passwordChangedAt: Date,
+    // Bumped on every password change/reset; tokens carry it, so older tokens stop working at once
+    tokenVersion: { type: Number, default: 0 },
+    // Brute-force protection (see routes/auth.js)
+    failedLogins: { type: Number, default: 0 },
+    lockUntil: Date,
     lastLoginAt: Date,
   },
   { timestamps: true }
@@ -27,12 +32,14 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index({ role: 1, school: 1 });
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 12);
   // Tokens issued before this moment become invalid (see auth middleware)
-  if (!this.isNew) this.passwordChangedAt = new Date(Date.now() - 1000);
-  next();
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date(Date.now() - 1000);
+    this.tokenVersion = (this.tokenVersion || 0) + 1;
+  }
 });
 
 userSchema.methods.comparePassword = function (plain) {

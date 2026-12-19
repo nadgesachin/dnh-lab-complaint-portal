@@ -130,8 +130,19 @@ router.put('/school/:schoolId', allow(...EDITORS), asyncH(async (req, res) => {
   sub.markModified('data');
   const changes = diff(before, data);
   if (changes.length || isNew) {
-    sub.events.push(event(req, 'saved', `${changes.length} field(s) changed`));
-    await sub.save();
+    if (isNew) {
+      sub.events.push(event(req, 'saved', `${changes.length} field(s) changed`));
+      await sub.save();
+    } else {
+      // Atomic: if someone submitted/approved this record since we loaded it, do not overwrite it
+      const updated = await Submission.findOneAndUpdate(
+        { _id: sub._id, status: { $in: ['Draft', 'Returned'] } },
+        { $set: { data, updatedBy: req.user._id }, $push: { events: event(req, 'saved', `${changes.length} field(s) changed`) } },
+        { returnDocument: 'after' }
+      );
+      if (!updated) return res.status(409).json({ message: 'This record was submitted or changed by someone else. Please reload.' });
+      sub = updated;
+    }
     await audit(req, { action: isNew ? 'create' : 'update', entity: 'Submission', entityId: sub._id, school: school._id,
       summary: `Saved draft for ${school.name} (${year})`, changes });
   }
@@ -154,7 +165,7 @@ router.post('/school/:schoolId/submit', allow(...EDITORS), asyncH(async (req, re
     { _id: sub._id, status: { $in: ['Draft', 'Returned'] } },
     { $set: { status: 'Submitted', submittedAt: new Date(), submittedBy: req.user._id, 'data.declaration.date': new Date().toISOString().slice(0, 10) },
       $unset: { returnComment: 1 }, $push: { events: event(req, 'submitted') } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) return res.status(409).json({ message: 'This record was changed by someone else. Please reload.' });
   await audit(req, { action: 'submit', entity: 'Submission', entityId: sub._id, school: school._id, summary: `Submitted ${school.name} (${year}) for verification` });
@@ -173,7 +184,7 @@ async function approveOne(req, school, year, sub) {
     { _id: sub._id, status: 'Submitted' },
     { $set: { status: 'Approved', approved: data, approvedAt: new Date(), approvedBy: req.user._id, verifiedOn: latestDate(data) },
       $inc: { approvedVersion: 1 }, $push: { events: event(req, 'approved', str(req.body?.comment).slice(0, 500) || undefined) } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) return { ok: false, code: 409, message: 'This record is no longer awaiting verification' };
   // Approved Section A becomes the official school master
@@ -184,7 +195,7 @@ async function approveOne(req, school, year, sub) {
   const $set = {}, $unset = {};
   for (const [k, v] of Object.entries(masterUpdate)) (v ? ($set[k] = v) : k !== 'udiseCode' && k !== 'district' && ($unset[k] = 1));
   if (s.latitude != null) $set.latitude = s.latitude; if (s.longitude != null) $set.longitude = s.longitude;
-  const newMaster = await School.findByIdAndUpdate(school._id, { $set, ...(Object.keys($unset).length && { $unset }) }, { new: true, runValidators: true }).lean();
+  const newMaster = await School.findByIdAndUpdate(school._id, { $set, ...(Object.keys($unset).length && { $unset }) }, { returnDocument: 'after', runValidators: true }).lean();
   const masterChanges = diff(school, newMaster, Object.keys(masterUpdate).concat(['latitude', 'longitude']));
   await audit(req, { action: 'approve', entity: 'Submission', entityId: sub._id, school: school._id,
     summary: `Approved ${school.name} (${year}), version ${updated.approvedVersion}`,
@@ -221,7 +232,7 @@ router.post('/school/:schoolId/return', allow(...VERIFIERS), asyncH(async (req, 
   if (!ctx) return;
   if (!perms(req.user, ctx.sub).canVerify) return res.status(409).json({ message: `This record is ${ctx.sub.status}, not awaiting verification` });
   const updated = await Submission.findOneAndUpdate({ _id: ctx.sub._id, status: 'Submitted' },
-    { $set: { status: 'Returned', returnComment: comment }, $push: { events: event(req, 'returned', comment) } }, { new: true });
+    { $set: { status: 'Returned', returnComment: comment }, $push: { events: event(req, 'returned', comment) } }, { returnDocument: 'after' });
   if (!updated) return res.status(409).json({ message: 'This record is no longer awaiting verification' });
   await audit(req, { action: 'return', entity: 'Submission', entityId: ctx.sub._id, school: ctx.school._id, summary: `Returned ${ctx.school.name} (${ctx.year}) for correction`, reason: comment });
   await notify.toUsers((await notify.schoolUsers(ctx.school._id)).concat(ctx.sub.submittedBy ? [ctx.sub.submittedBy] : []).filter((id) => String(id) !== String(req.user._id)),
@@ -236,7 +247,7 @@ router.post('/school/:schoolId/reopen', allow(...VERIFIERS), asyncH(async (req, 
   const ctx = await verifierContext(req, res);
   if (!ctx) return;
   const updated = await Submission.findOneAndUpdate({ _id: ctx.sub._id, status: 'Approved' },
-    { $set: { status: 'Draft' }, $push: { events: event(req, 'reopened', reason) } }, { new: true });
+    { $set: { status: 'Draft' }, $push: { events: event(req, 'reopened', reason) } }, { returnDocument: 'after' });
   if (!updated) return res.status(409).json({ message: 'Only approved records can be re-opened' });
   await audit(req, { action: 'reopen', entity: 'Submission', entityId: ctx.sub._id, school: ctx.school._id, summary: `Re-opened ${ctx.school.name} (${ctx.year}) for correction`, reason });
   res.json({ message: 'Re-opened for correction. The last approved figures stay on the dashboard until the correction is approved.', status: 'Draft' });
