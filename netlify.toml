@@ -1,5 +1,5 @@
 # Used if this repo is linked to Netlify for automatic builds.
-# Set VITE_API_URL (Render backend URL) in Netlify → Site settings → Environment variables.
+# VITE_API_URL (Render backend URL) is set below (values here take precedence over Netlify site settings).
 [build]
   base = "client"
   command = "npm ci && npm run build:netlify"
@@ -7,3 +7,4 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  VITE_API_URL = "https://dnh-lab-complaints-api.onrender.com"
